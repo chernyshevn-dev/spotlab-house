@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 640">
+<defs>
+<pattern id="brick" width="100" height="48" patternUnits="userSpaceOnUse"><path d="M0 0H100M0 24H100M50 0V24M0 24V48" stroke="#794238" stroke-width="2" opacity=".17"/></pattern>
+<g id="column"><path fill="#d89c76" d="M-19 151H19V640H-19Z"/><path stroke="#b87760" stroke-width="5" d="M-10 160V640M10 160V640"/><path fill="#ffdbad" d="M-28 151H28V168H-28Z"/></g>
+<pattern id="city" width="81" height="90" patternUnits="userSpaceOnUse"><rect width="81" height="90" fill="#77788e"/><path stroke="#50536e" stroke-width="22" d="M20 20v40M60 20v40"/></pattern>
+</defs>
+<circle cx="92" cy="68" r="32" fill="#fff3cd"/>
+<path fill="url(#city)" d="M0 218H72V180H940V166H993V268H1024V640H0Z"/>
+<path fill="#ab6757" d="M222 124V45H274V124M759 124V54H800V124"/>
+<path d="M216 44h64M752 53h55" stroke="#fff9ef" stroke-width="15" stroke-linecap="round"/>
+<path fill="#4a5361" d="M78 132L140 79H884L946 132Z"/>
+<path d="M127 86H895" stroke="#fff8eb" stroke-width="22" stroke-linecap="round"/>
+<path fill="#cc8866" d="M102 137H922V640H102Z"/>
+<path fill="url(#brick)" d="M102 137H922V640H102Z"/>
+<use href="#column" x="130"/><use href="#column" x="384"/><use href="#column" x="640"/><use href="#column" x="894"/>
+<path d="M72 138H952M88 378H936M102 608H922" stroke="#935747" stroke-width="26"/>
+<path d="M72 130H952M88 370H936M102 600H922" stroke="#fdd4a4" stroke-width="19"/>
+<path d="M70 119H954M89 360H935" stroke="#fff9ef" stroke-width="14" stroke-linecap="round"/>
+<path d="M365 130L512 29L659 130Z" fill="#df9c71" stroke="#fdd4a4" stroke-width="13"/>
+<path d="M353 133L512 24L671 133" fill="none" stroke="#fff9ef" stroke-width="19" stroke-linecap="round"/>
+<circle cx="512" cy="92" r="26" fill="#424556" stroke="#ffdcac" stroke-width="7"/>
+<path d="M512 77V92L524 97" fill="none" stroke="#ffdeb4" stroke-width="4"/>
+<path d="M441 640V492a71 71 0 0 1 142 0V640" fill="#30453f" stroke="#ffd4a2" stroke-width="14"/>
+<path d="M442 495H582M512 495V640" stroke="#638077" stroke-width="6"/>
+<circle cx="512" cy="493" r="34" fill="none" stroke="#558356" stroke-width="19"/>
+<path d="M512 469l-21 10v-21l21 8 21-8v21Z" fill="#f37156"/>
+<path d="M0 577Q160 616 360 620T1024 585V640H0" fill="#fff9ef"/>
+</svg>

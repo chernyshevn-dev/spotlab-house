@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 640">
+<path d="M0 71q128 91 256 0" fill="none" stroke="#394442" stroke-width="4"/>
+<circle cx="0" cy="78.0" r="8" fill="#ffde72"/>
+<circle cx="32" cy="97.90625" r="8" fill="#fff8d5"/>
+<circle cx="64" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="96" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="128" cy="123.5" r="8" fill="#ffde72"/>
+<circle cx="160" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="192" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="224" cy="97.90625" r="8" fill="#fff8d5"/>
+<path d="M256 71q128 91 256 0" fill="none" stroke="#394442" stroke-width="4"/>
+<circle cx="256" cy="78.0" r="8" fill="#ffde72"/>
+<circle cx="288" cy="97.90625" r="8" fill="#fff8d5"/>
+<circle cx="320" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="352" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="384" cy="123.5" r="8" fill="#ffde72"/>
+<circle cx="416" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="448" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="480" cy="97.90625" r="8" fill="#fff8d5"/>
+<path d="M512 71q128 91 256 0" fill="none" stroke="#394442" stroke-width="4"/>
+<circle cx="512" cy="78.0" r="8" fill="#ffde72"/>
+<circle cx="544" cy="97.90625" r="8" fill="#fff8d5"/>
+<circle cx="576" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="608" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="640" cy="123.5" r="8" fill="#ffde72"/>
+<circle cx="672" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="704" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="736" cy="97.90625" r="8" fill="#fff8d5"/>
+<path d="M768 71q128 91 256 0" fill="none" stroke="#394442" stroke-width="4"/>
+<circle cx="768" cy="78.0" r="8" fill="#ffde72"/>
+<circle cx="800" cy="97.90625" r="8" fill="#fff8d5"/>
+<circle cx="832" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="864" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="896" cy="123.5" r="8" fill="#ffde72"/>
+<circle cx="928" cy="120.65625" r="8" fill="#fff8d5"/>
+<circle cx="960" cy="112.125" r="8" fill="#ed7052"/>
+<circle cx="992" cy="97.90625" r="8" fill="#fff8d5"/>
+</svg>
