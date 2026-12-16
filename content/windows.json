@@ -1,0 +1,84 @@
+{
+  "_note": "Хотспоты в процентах от кадра assets.facade.mid (1440×900). При замене фасада правятся только числа.",
+  "windows": [
+    {
+      "id": "elderly",
+      "label": "Пожилые",
+      "room": "elderly",
+      "fundIds": [
+        "starikam"
+      ],
+      "bbox": {
+        "x": 26,
+        "y": 20.5,
+        "w": 10.8,
+        "h": 17
+      }
+    },
+    {
+      "id": "kids",
+      "label": "Дети",
+      "room": "kids",
+      "fundIds": [
+        "mayak"
+      ],
+      "bbox": {
+        "x": 42.5,
+        "y": 20.5,
+        "w": 10.6,
+        "h": 17
+      }
+    },
+    {
+      "id": "special",
+      "label": "Дети с особенностями",
+      "room": "special",
+      "fundIds": [
+        "nv"
+      ],
+      "bbox": {
+        "x": 59.2,
+        "y": 20.5,
+        "w": 11.8,
+        "h": 17
+      }
+    },
+    {
+      "id": "animals",
+      "label": "Животные",
+      "room": "animals",
+      "fundIds": [
+        "iskra",
+        "pechatniki"
+      ],
+      "bbox": {
+        "x": 26.4,
+        "y": 40.5,
+        "w": 10.4,
+        "h": 18
+      }
+    },
+    {
+      "id": "team",
+      "label": "Команда",
+      "room": "team",
+      "fundIds": [],
+      "bbox": {
+        "x": 60,
+        "y": 40.5,
+        "w": 10.6,
+        "h": 18
+      }
+    }
+  ],
+  "tree": {
+    "id": "tree",
+    "label": "Ёлка партнёров",
+    "bbox": {
+      "x": 79.5,
+      "y": 17,
+      "w": 20,
+      "h": 75
+    }
+  }
+}

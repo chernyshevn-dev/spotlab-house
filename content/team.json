@@ -1,0 +1,29 @@
+{
+  "_note": "Порядок и имена меняются здесь.",
+  "group": {
+    "photo": "assets/team/komanda.webp",
+    "alt": "Команда SPOT LAB"
+  },
+  "people": [
+    {
+      "name": "Макс",
+      "photo": "assets/team/maks.webp"
+    },
+    {
+      "name": "Саша Бударин",
+      "photo": "assets/team/budarin.webp"
+    },
+    {
+      "name": "Паша",
+      "photo": "assets/team/pasha.webp"
+    },
+    {
+      "name": "Таня",
+      "photo": "assets/team/tanya.webp"
+    },
+    {
+      "name": "Любовь Генриховна",
+      "photo": "assets/team/lyubov-genrikhovna.webp"
+    }
+  ]
+}
