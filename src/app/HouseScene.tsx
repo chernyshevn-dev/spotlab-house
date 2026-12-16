@@ -104,9 +104,9 @@ function Room({ visit, exit }: { visit: Visit; exit: () => void }) {
     const timer = setTimeout(
       () => {
         if (phase === "return") exit();
-        else setPhase(phase === "zoom" && !reduced ? "outside" : "inside");
+        else setPhase(phase === "zoom" ? "outside" : "inside");
       },
-      reduced ? 100 : timeout,
+      reduced && phase !== "outside" ? 100 : timeout,
     );
     return () => clearTimeout(timer);
   }, [phase, exit]);
@@ -260,14 +260,14 @@ export function HouseScene() {
 }
 
 export function Partners() {
-  const [lit, setLit] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
   return (
     <section id="partners">
       <div className="fir" style={image(assets.tree.close)}>
         {ornaments.map(({ x, y, d }, i) => (
           <i
             key={i}
-            className={i === lit ? "glow" : ""}
+            className={active !== null && i === active % ornaments.length ? "glow" : ""}
             style={{ left: x + "%", top: y + "%", width: d + "%" }}
           />
         ))}
@@ -280,13 +280,16 @@ export function Partners() {
         <h3>{site.tree.listTitle}</h3>
         <ul>
           {partners.map(({ name, url }, i) => {
-            const light = () => setLit(i % ornaments.length);
+            const light = () => setActive(i);
             const events = {
+              className: active === i ? "active" : undefined,
               onPointerEnter: light,
               onFocus: light,
               onClick: light,
-              onBlur: () => setLit(null),
-              onPointerLeave: () => setLit(null),
+              onBlur: () => setActive(null),
+              onPointerLeave: (event: React.PointerEvent) => {
+                if (event.pointerType === "mouse") setActive(null);
+              },
             };
             return (
               <li key={name}>

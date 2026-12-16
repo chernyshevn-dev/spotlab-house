@@ -18,6 +18,7 @@ export default defineConfig({
       use: {
         browserName,
         viewport,
+        hasTouch: viewport.width === 390,
         launchOptions: {
           executablePath:
             browserName === "chromium" ? process.env.CHROMIUM_PATH : undefined,

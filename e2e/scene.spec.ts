@@ -57,11 +57,31 @@ test("house, rooms and partners on Pages", async ({
   await page.locator(".tree").click();
   await page.waitForTimeout(900);
   await expect(page.locator(".fir i")).toHaveCount(11);
-  await page.locator(".names li button").first().hover();
+  const first = page.locator(".names li button").first();
+  if (viewport?.width === 390) await first.tap();
+  else await first.hover();
   await expect(page.locator(".fir i").first()).toHaveClass("glow");
   await shot("partners");
   await page.locator(".night").evaluate((el) => el.scrollIntoView());
   await page.waitForTimeout(900);
   await shot("final");
   expect(errors).toEqual([]);
+});
+
+test("keyboard and reduced motion preserve the exterior view", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#help");
+  const opener = page.locator(".window").first();
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveClass("outside");
+  await expect(dialog.locator(".zoomArt")).toBeHidden();
+  await expect(dialog.locator(".back")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.locator(".next")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveClass("inside");
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
 });

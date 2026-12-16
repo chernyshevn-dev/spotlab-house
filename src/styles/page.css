@@ -100,7 +100,7 @@ nav a,
   text-decoration: none;
 }
 nav a:hover,
-.names li :is(button, a):is(:hover, :focus) {
+.names li :is(button, a):is(:hover, :focus-visible, .active) {
   color: var(--accent);
 }
 .menu,
@@ -411,17 +411,17 @@ dialog::backdrop {
 }
 .panel {
   position: absolute;
-  inset: 23% 10% 6% 14%;
+  inset: 23% 10% 12% 14%;
   padding: 0 3% 3%;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #f4f2ea88 transparent;
   background:
-    linear-gradient(#2f4a3aeb, #2f4a3aeb),
+    linear-gradient(#2f4a3adb, #2f4a3adb),
     var(--grain),
     var(--paper) center/cover;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: clamp(15px, 1.16vw, 20px);
 }
 .panel h2 {
@@ -615,7 +615,7 @@ figure {
     flex: none;
   }
   .panel {
-    inset: 22% 10% 6% 13%;
+    inset: 22% 10% 12% 13%;
     font-size: 15px;
   }
   .panel h2 {
