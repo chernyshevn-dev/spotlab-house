@@ -124,7 +124,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         "." + name + " :is(.panel,.overlay)",
         mobile || name === "wide" || name === "night",
       );
-    if (mobile && ["room", "tree", "night"].includes(name)) {
+    if (mobile && ["room", "tree"].includes(name)) {
       const scene = (await page.locator("." + name + " .world").boundingBox())!;
       const panel = (await page.locator(".panel, .thanks").boundingBox())!;
       expect(scene.y + scene.height).toBeGreaterThanOrEqual(panel.y - 0.1);
@@ -151,9 +151,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const top = world.y + (world.height * y) / 100;
       const right = left + (world.width * w) / 100;
       const bottom = top + (world.height * h) / 100;
-      const start = mobile ? 0 : panel.x + panel.width;
+      // The rightmost 8.6% of panel-grass.webp is transparent.
+      const start = mobile ? 0 : panel.x + panel.width * 0.914;
       const upper = bar.y + bar.height + height * 0.02;
-      const lower = mobile ? panel.y : height * 0.97;
+      const lower = mobile ? panel.y - 8 : height * 0.97;
       expect(left).toBeGreaterThanOrEqual(start - 0.1);
       expect(right).toBeLessThanOrEqual(width + 0.1);
       expect(top).toBeGreaterThanOrEqual(upper - 0.1);
@@ -169,14 +170,15 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           );
         }
       } else {
-        const gap = await page.locator(".tree").evaluate((frame) =>
-          frame.querySelector(".tree-box")!.getBoundingClientRect().left -
-          frame.querySelector(".panel")!.getBoundingClientRect().right,
-        );
-        expect(gap).toBeCloseTo(left - start, 0);
+        const gap = left - start;
         expect(gap).toBeGreaterThanOrEqual(0);
         expect(gap).toBeLessThanOrEqual(48);
-        if (process.env.SHOTS) console.log(width, "tree gap", gap);
+        // Also check the first high-contrast needles (x=568 in the v14 source).
+        // Faint tips at the treeBox boundary can disappear when downscaled.
+        const visibleGap = world.x + world.width * (568 / 1440) - start;
+        expect(visibleGap).toBeGreaterThanOrEqual(0);
+        expect(visibleGap).toBeLessThanOrEqual(48);
+        if (process.env.SHOTS) console.log(width, "visible tree gap", visibleGap);
         const partners = page.locator(".partners button");
         await expect(partners).toHaveCount(18);
         for (const partner of await partners.all())
@@ -228,7 +230,15 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     }
   };
   await state("wide");
-  await expect(page.locator(".wide .glass").first()).toHaveCSS("opacity", "1");
+  await expect(page.locator(".wide .dark")).toHaveCSS(
+    "background-image", new RegExp(assets.windowLight.dark),
+  );
+  const wideLight = page.locator(".wide .light").first();
+  await expect(wideLight).toHaveCSS("opacity", "0");
+  if (!mobile) {
+    await page.locator(".preview").first().focus();
+    await expect(wideLight).toHaveCSS("opacity", "1");
+  }
   await page.getByText(site.hero.button).click();
   await state("mid");
   await expect(page.locator(".hotspot")).toHaveCount(6);
@@ -236,17 +246,23 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     for (const b of await page.locator(".choice").all())
       expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  const glass = page.locator(".mid .glass").first();
+  const midBox = (await page.locator(".mid .world").boundingBox())!;
+  const checkFraming = async (selector: string) => {
+    const rect = (await page.locator(selector).boundingBox())!;
+    for (const key of ["x", "y", "width", "height"] as const)
+      expect(Math.abs(rect[key] - midBox[key])).toBeLessThan(0.01);
+  };
+  const light = page.locator(".mid .light").first();
   const first = page.locator(".hotspot").first();
-  await expect(glass).toHaveCSS("opacity", "1");
+  await expect(light).toHaveCSS("opacity", "0");
+  await first.hover();
+  await expect(light).toHaveCSS("opacity", "1");
+  if (process.env.SHOTS)
+    await page.screenshot({ path: `/tmp/scene-${viewport!.width}-hover.png` });
+  await page.mouse.move(1, 1);
+  await expect(light).toHaveCSS("opacity", "0");
   if (mobile) await first.tap();
-  else {
-    await first.hover();
-    await expect(glass).toHaveCSS("opacity", "0");
-    await page.mouse.move(1, 1);
-    await expect(glass).toHaveCSS("opacity", "1");
-    await first.press("Enter");
-  }
+  else await first.press("Enter");
   await expect(page.locator("main")).toHaveAttribute("data-scene", "window");
   await state("room");
   await expect(page.locator("article a")).toHaveAttribute(
@@ -256,7 +272,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await page.getByText(site.ui.back).click();
   await state("mid");
   await page.mouse.move(1, 1);
-  await expect(glass).toHaveCSS("opacity", "0");
+  await expect(light).toHaveCSS("opacity", "1");
+  await expect(page.locator(".wide .light").first()).toHaveCSS("opacity", "1");
   await page.locator(".hotspot").last().click();
   await state("tree");
   const names = page.locator(".partners button");
@@ -272,6 +289,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       await expect(lit).toHaveCount(1);
       await expect(balls.nth(i)).toHaveAttribute("data-lit", "true");
       await expect(lit).toHaveAccessibleName(await name.innerText());
+      if (process.env.SHOTS && (i === 0 || i === 10)) {
+        await page.waitForTimeout(300);
+        await page.screenshot({
+          path: `/tmp/scene-${viewport!.width}-ball-${i + 1}.png`,
+        });
+      }
     } else {
       await expect(lit).toHaveCount(0);
       expect(
@@ -298,9 +321,29 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   }
   await expect(page.locator(".group")).toBeVisible();
   await page.getByText(site.ui.back).click();
+  const night = page.locator(".night");
+  await night.waitFor({ timeout: 10000 });
+  await checkFraming(".night .world");
+  await expect(page.locator(".mid .all-lit")).toHaveCSS(
+    "background-image", new RegExp(assets.windowLight.allLit),
+  );
+  if (process.env.SHOTS) {
+    await night.evaluate((el) => {
+      const fade = el.getAnimations()[0];
+      fade.pause();
+      fade.currentTime = 900;
+    });
+    await page.screenshot({ path: `/tmp/scene-${viewport!.width}-fade.png` });
+    await night.evaluate((el) => el.getAnimations()[0].play());
+  }
   await state("night");
+  await expect(night.locator(".world")).toHaveCSS(
+    "background-image", new RegExp(assets.final.image),
+  );
   await page.getByText(site.ui.return).click();
   await state("mid");
+  await checkFraming(".mid .world");
+  await expect(page.locator(".mid .all-lit")).toHaveCount(1);
   await expect(page.locator(".progress")).toHaveText("6 из 6");
   expect(errors).toEqual([]);
 });

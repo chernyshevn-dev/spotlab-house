@@ -108,12 +108,6 @@ export async function transition(
     };
     if (from.kind === "night" || to.kind === "night") {
       duration = fade = 1800;
-      motion(
-        end,
-        { transform: "scale(1.05)" },
-        { transform: "scale(1)" },
-        duration,
-      );
     } else if (from.kind === "room" && to.kind === "room") {
       duration = fade = 800;
     } else if (from.kind === "room" || to.kind === "room") {

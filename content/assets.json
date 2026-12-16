@@ -1,8 +1,8 @@
 {
   "_note": "Все пути к картинкам здесь. Новый арт студии подменяется заменой файла или пути, код не трогаем.",
   "facade": {
-    "wide": "assets/facade/wide-day.webp",
-    "mid": "assets/facade/mid-day.webp",
+    "wide": "assets/v14/facade/wide-day.webp",
+    "mid": "assets/v14/facade/mid-day.webp",
     "width": 1440,
     "height": 900,
     "wideSize": {
@@ -38,11 +38,11 @@
     "wideTop": 14
   },
   "tree": {
-    "close": "assets/v13/tree/tree-close.webp",
-    "treeBox": { "x": 43.8, "y": 2, "w": 52, "h": 96.5 }
+    "close": "assets/v14/tree/tree-close.webp",
+    "treeBox": { "x": 37.8, "y": 7.0, "w": 55.6, "h": 88.1 }
   },
   "final": {
-    "image": "assets/final/night.webp",
+    "image": "assets/v14/final/night.webp",
     "nightGrade": false
   },
   "logos": {
@@ -59,14 +59,14 @@
   },
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {
-    "dark": null,
+    "dark": "assets/v14/windows-light/dark.webp",
     "lit": {
-      "elderly": null,
-      "kids": null,
-      "special": null,
-      "animals": null,
-      "team": null
+      "elderly": "assets/v14/windows-light/lit-elderly.webp",
+      "kids": "assets/v14/windows-light/lit-kids.webp",
+      "special": "assets/v14/windows-light/lit-special.webp",
+      "animals": "assets/v14/windows-light/lit-animals.webp",
+      "team": "assets/v14/windows-light/lit-team.webp"
     },
-    "allLit": null
+    "allLit": "assets/v14/windows-light/all-lit-halo.webp"
   }
 }

@@ -172,8 +172,7 @@ body:has(.stage[aria-busy="true"]) nav {
   top: min(0px, 50dvh - 31.25vw);
 }
 .room .world,
-.window .world,
-.night .world {
+.window .world {
   width: 100vw;
   height: 100dvh;
   inset: 0;
@@ -231,7 +230,7 @@ body:has(.stage[aria-busy="true"]) nav {
   --zone-bottom: 3dvh;
   --zone-height: calc(100dvh - var(--zone-top) - var(--zone-bottom));
   /* The grass artwork already has a transparent right margin. */
-  --gap: 2px;
+  --gap: calc(10px - var(--panel-width) * 0.086);
   --panel-width: min(42vw, var(--zone-height) * var(--vertical-aspect));
   --zone-width: calc(96vw - var(--panel-width) - var(--gap));
   /* Keep the image, ornament coordinates and treeBox on the same scale. */
@@ -257,7 +256,7 @@ body:has(.stage[aria-busy="true"]) nav {
   translate: 0 calc(-1 * var(--center-y));
   /* Blend the source's side seams into the full-bleed backdrop. */
   mask-image:
-    linear-gradient(to right, transparent 3.2%, black 9%, black 95.8%, transparent 97%),
+    linear-gradient(to right, transparent 3.2%, black 9%, black 93.5%, transparent 100%),
     linear-gradient(transparent, black 2%, black 98.5%, transparent);
   mask-composite: intersect;
 }
@@ -374,71 +373,29 @@ body:has(.stage[aria-busy="true"]) nav {
   width: calc(100% * var(--crop-w));
   height: calc(100% * var(--crop-h));
 }
+/* Blend the full mid plates into the wider sky and street. */
+.wide :is(.dark, .all-lit) {
+  mask-image:
+    linear-gradient(to right, transparent, black 8%, black 92%, transparent),
+    linear-gradient(transparent, black 10%, black 90%, transparent);
+  mask-composite: intersect;
+}
 .hotspot,
 .ball,
-.glass,
-.halo {
+.preview {
   position: absolute;
 }
 .hotspot {
   pointer-events: auto;
   border-radius: 38%;
 }
-.glass::before,
-.glass::after,
-.halo::before {
-  content: "";
-  position: absolute;
-  transition: opacity 0.5s;
+.preview {
+  pointer-events: auto;
+  cursor: zoom-in;
+  z-index: 1;
 }
-.glass::before {
-  inset: 6%;
-  border-radius: 50% 50% 4px 4px / 22% 22% 4px 4px;
-  background:
-    linear-gradient(
-      125deg,
-      transparent 36%,
-      rgba(180, 200, 220, 0.12) 37%,
-      transparent 45%
-    ),
-    radial-gradient(
-      ellipse at 50% 65%,
-      rgba(255, 190, 120, 0.1),
-      transparent 70%
-    ),
-    rgba(28, 36, 48, 0.62);
-  mix-blend-mode: multiply;
-}
-.glass::after {
-  left: 50%;
-  top: 28%;
-  height: 58%;
-  width: 1px;
-  background: #ffce85;
-  opacity: 0;
-  animation: glint 4s infinite;
-}
-@keyframes glint {
-  80%,
-  100% {
-    opacity: 0;
-  }
-  90% {
-    opacity: 0.28;
-  }
-}
-.halo::before {
-  inset: -38%;
-  background: radial-gradient(rgba(255, 190, 110, 0.45), transparent 70%);
-  mix-blend-mode: screen;
-}
-.light,
-.glass {
-  transition: opacity 0.5s;
-}
-.light,
-.window-light[data-on="true"] .glass,
-.hotspot:is(:hover, :focus) ~ .glass {
+.light {
+  transition: opacity 0.35s;
   opacity: 0;
 }
 .window-light[data-on="true"] .light,
@@ -520,10 +477,10 @@ body:has(.stage[aria-busy="true"]) nav {
   aspect-ratio: 1;
   border-radius: 50%;
   translate: -50% -50%;
-  transition: transform 0.25s;
+  transition: box-shadow 0.25s;
 }
 .ball[data-lit="true"] {
-  transform: scale(1.25);
+  backdrop-filter: brightness(1.45);
   box-shadow:
     0 0 12px 4px #fff2a1,
     0 0 36px 12px #ffad43ab;
@@ -704,11 +661,13 @@ article + article {
     display: block;
   }
   .wide,
-  .mid {
+  .mid,
+  .night {
     --scene: min(76.22vw, 40dvh);
   }
   .wide .world,
-  .mid .world {
+  .mid .world,
+  .night .world {
     top: var(--bar);
     height: var(--scene);
     width: calc(var(--scene) * 1.6);
@@ -727,9 +686,6 @@ article + article {
     height: 46dvh;
     left: 0;
     translate: none;
-  }
-  .night .world {
-    height: 50dvh;
   }
   .picker {
     left: 5vw;
@@ -796,15 +752,14 @@ article + article {
     aspect-ratio: auto;
     background: none;
   }
-  .room[data-side] .world,
-  .night .world {
+  .room[data-side] .world {
     width: 100%;
     height: calc(100dvh - var(--sheet) + 2dvh);
     left: 0;
   }
   .tree {
     --zone-width: 100vw;
-    --zone-bottom: var(--sheet);
+    --zone-bottom: calc(var(--sheet) + 8px);
   }
   .tree .backdrop {
     inset: -20px;

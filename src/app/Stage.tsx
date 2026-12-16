@@ -92,7 +92,10 @@ const facadeStyle = {
 const { tree } = windowsData;
 const stops = [...panes, tree];
 const { partners } = partnersData;
-const { ornaments } = treeData;
+const ornaments = treeData.ornaments.map(({ x, y, d }, i) => {
+  const [dx, dy] = treeData.centerOffsetsPx[i];
+  return { x: x + (dx / 1440) * 100, y: y + (dy / 900) * 100, d };
+});
 
 function warm(path: string) {
   void preload(path).catch(() => {});
@@ -246,6 +249,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const [dolly] = useState(() => new Dolly());
   const [visited, setVisited] = useState(() => new Set<string>());
+  const [preview, setPreview] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
@@ -254,6 +258,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     const steps = route(shot, to);
     if (to.kind === "mid" && visited.size === stops.length && !finished)
       steps.push({ kind: "night" });
+    setPreview(null);
     setMenu(false);
     setFailed(false);
     if (!steps.length && (to.kind === "wide" || to.kind === "mid"))
@@ -265,6 +270,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
       const paths = steps.map(source);
+      if (paths.includes(assets.final.image)) paths.push(lights.allLit);
       await Promise.all(paths.map(preload));
       const panel = stage.current!.querySelector(".panel");
       if (panel)
@@ -285,9 +291,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               delay: i * 250,
               fill: "backwards",
             } as const;
-            window
-              .querySelector(".glass")
-              ?.animate([{ opacity: 1 }, { opacity: 0 }], timing);
             return window
               .querySelector(".light")!
               .animate([{ opacity: 0 }, { opacity: 1 }], timing).finished;
@@ -332,6 +335,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   useEffect(() => {
     [
       assets.facade.mid,
+      lights.dark,
+      lights.allLit,
+      ...Object.values(lights.lit),
       assets.tree.close,
       vertical,
       horizontal,
@@ -359,6 +365,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       e.preventDefault();
       if (locked.current || matchMedia("(pointer: coarse)").matches) return;
       dolly.scrub(stage.current!, e, (arrived) => {
+        setPreview(null);
         setShot(arrived ? mid : wide);
         setMenu(false);
       });
@@ -406,35 +413,39 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     );
   }
 
-  function lighting(interactive: boolean) {
-    const replay =
-      next?.kind === "mid" &&
-      visited.size === stops.length &&
-      !finished &&
-      busy;
+  function lighting(interactive: boolean, wideView: boolean) {
+    const complete = visited.size === stops.length;
+    const replay = complete && !finished && next?.kind === "mid";
+    const allLit = complete && (finished || next?.kind === "night" || !busy);
     return (
-      <div className="lighting" aria-hidden={!interactive}>
-        {lights.dark && <div className="layer" style={image(lights.dark)} />}
+      <div className="lighting" aria-hidden={!interactive && !wideView}>
+        <div className="layer dark" style={image(lights.dark)} />
         {panes.map((pane) => {
           const lit = lights.lit[pane.id as keyof typeof lights.lit];
           return (
             <div
               className="layer window-light"
               key={pane.id}
-              data-on={!replay && visited.has(pane.id)}
+              data-on={!replay && (visited.has(pane.id) || preview === pane.id)}
             >
               {interactive && control(pane)}
-              {!lights.dark && <div className="glass" style={box(pane.bbox)} />}
-              <div
-                className={lit ? "light layer" : "light halo"}
-                style={lit ? image(lit) : box(pane.bbox)}
-              />
+              {wideView && (
+                <button
+                  className="preview"
+                  style={box(pane.bbox)}
+                  aria-label={pane.label}
+                  onMouseEnter={() => setPreview(pane.id)}
+                  onMouseLeave={() => setPreview(null)}
+                  onFocus={() => setPreview(pane.id)}
+                  onBlur={() => setPreview(null)}
+                  onClick={() => go(mid)}
+                />
+              )}
+              <div className="light layer" style={image(lit)} />
             </div>
           );
         })}
-        {visited.has(tree.id) && (
-          <div className="halo" style={box(tree.bbox)} />
-        )}
+        {allLit && <div className="layer all-lit" style={image(lights.allLit)} />}
         {interactive && control(tree)}
       </div>
     );
@@ -536,10 +547,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   }
                 >
                   {(frame.kind === "wide" || frame.kind === "mid") &&
-                    lighting(show && frame.kind === "mid")}
-                  {frame.kind === "night" && lights.allLit && (
-                    <div className="layer" style={image(lights.allLit)} />
-                  )}
+                    lighting(
+                      show && frame.kind === "mid",
+                      show && frame.kind === "wide",
+                    )}
                   {show && frame.kind === "wide" && (
                     <button
                       className="enter"
@@ -562,13 +573,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                             left: x + "%",
                             top: y + "%",
                             width: d + "%",
-                            ...style,
-                            backgroundSize: 10000 / d + "% auto",
-                            backgroundPosition:
-                              ((x - d / 2) / (100 - d)) * 100 +
-                              "% " +
-                              ((y - d * 0.8) / (100 - d * 1.6)) * 100 +
-                              "%",
                           }}
                           {...highlight(i)}
                         />
