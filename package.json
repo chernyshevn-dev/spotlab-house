@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "postbuild": "node scripts/clean-export.mjs",
     "build:release": "npm run build && node scripts/check-release.mjs",
     "lint": "eslint src e2e scripts playwright.config.ts",
     "typecheck": "tsc --noEmit",

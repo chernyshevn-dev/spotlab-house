@@ -32,3 +32,20 @@ it("ships the referenced artwork", () => {
     expect(existsSync("public/" + path), path).toBe(true);
   expect(tree.ornaments).toHaveLength(11);
 });
+
+import { mid, wide, route, type Shot } from "./camera";
+
+it("travels through the matching window in both directions", () => {
+  for (const pane of panes) {
+    const room: Shot = { kind: "room", pane };
+    const close = { kind: "window", pane };
+    expect(route(mid, room)).toEqual([close, room]);
+    expect(route(room, mid)).toEqual([close, mid]);
+    expect(route(room, { kind: "night" })).toEqual([
+      close,
+      mid,
+      { kind: "night" },
+    ]);
+  }
+  expect(route(wide, { kind: "tree" })).toEqual([mid, { kind: "tree" }]);
+});

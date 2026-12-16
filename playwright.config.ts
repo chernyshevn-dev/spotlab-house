@@ -5,6 +5,7 @@ export default defineConfig({
   workers: 2,
   use: { baseURL: "http://127.0.0.1:4176/spotlab-house/" },
   webServer: {
+    reuseExistingServer: !!process.env.EXTERNAL_SERVER,
     command:
       "vite preview --outDir out --base /spotlab-house/ --host 127.0.0.1 --port 4176 --strictPort --bypass-lock",
     url: "http://127.0.0.1:4176/spotlab-house/",

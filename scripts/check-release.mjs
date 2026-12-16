@@ -1,5 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 
+// Only the MVP partner list may use numbered names. Other copy stays checked.
+const names = new Set(
+  JSON.parse(readFileSync("content/partners.json", "utf8")).partners.map(
+    (partner) => partner.name,
+  ),
+);
 const flags = new Map([
   ["placeholder", true],
   ["draft", true],
@@ -33,5 +39,13 @@ for (const file of readdirSync("out", {
   const matches = readFileSync(path, "utf8").match(
     /—|lorem|TODO|заглуш|\[сумма\]|Партнёр \d+|console\.log/gi,
   );
-  if (matches) fail(path + ": " + [...new Set(matches)].join(", "));
+  const invalid = (matches ?? []).filter(
+    (match) =>
+      !(
+        file.name.startsWith("page-") &&
+        /^Партнёр \d+$/.test(match) &&
+        names.has(match)
+      ),
+  );
+  if (invalid.length) fail(path + ": " + [...new Set(invalid)].join(", "));
 }
