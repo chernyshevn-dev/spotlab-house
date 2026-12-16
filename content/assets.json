@@ -28,10 +28,14 @@
     "animals": "assets/rooms/animals.webp",
     "team": "assets/rooms/team.webp"
   },
-  "panelTexture": "assets/ui/panel-paper.webp",
+  "panels": {
+    "vertical": "assets/ui/panel-paper.webp",
+    "wide": "assets/ui/panel-paper.webp",
+    "slice": { "top": 60, "right": 40, "bottom": 40, "left": 40 }
+  },
   "tree": {
     "close": "assets/tree/tree-close.webp",
-    "source": "студия v11-1g-v3"
+    "treeBox": { "x": 16, "y": 0, "w": 68, "h": 100 }
   },
   "final": {
     "image": "assets/final/night.webp",
@@ -49,7 +53,6 @@
     "team": "assets/windows/team.webp",
     "source": "студия v11-1v, скоро v12"
   },
-  "panelFrame": "assets/ui/panel-frame.webp",
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {
     "dark": null,

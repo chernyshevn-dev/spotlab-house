@@ -28,6 +28,16 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     [0, 48],
     [0, 60],
   ];
+  const checkPanel = async (selector: string) => {
+    const panel = page.locator(selector);
+    const rect = (await panel.boundingBox())!;
+    const wide = rect.width > rect.height * 1.1;
+    await expect(panel).toHaveAttribute("data-wide", String(wide));
+    const path = wide ? assets.panels.wide : assets.panels.vertical;
+    await expect(panel).toHaveCSS("border-image-source", new RegExp(path));
+    await expect(panel).toHaveCSS("background-image", "none");
+    return rect;
+  };
   let index = 0;
   const state = async (name: string) => {
     await expect(page.locator("main[aria-busy=false]")).toHaveAttribute(
@@ -41,14 +51,30 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       mobile ? "56px" : "72px",
     );
     if (existsSync("public/" + assets.logo)) {
-      const logo = page.getByRole("img", { name: "SPOT LAB" });
+      const logo = page.getByRole("img", { name: site.brand, exact: true });
       await expect(logo).toHaveCSS("height", mobile ? "32px" : "40px");
       await expect(logo).toHaveJSProperty("naturalWidth", 291);
     }
+    const current = page.locator("nav [aria-current]");
+    if (name === "night") await expect(current).toHaveCount(0);
+    else
+      await expect(current).toHaveText(
+        name === "wide"
+          ? site.nav.wide
+          : name === "tree"
+            ? site.nav.tree
+            : name === "room" && (await page.locator(".group").count())
+              ? site.nav.team
+              : site.nav.house,
+      );
+    if (name === "wide" && mobile) {
+      await page.locator(".menu").click();
+      await checkPanel("nav");
+      await page.locator(".menu").click();
+    }
+    if (name !== "mid") await checkPanel("." + name + " :is(.panel,.overlay)");
     if (name === "room" && !mobile) {
-      const panel = page.locator(".room .panel");
-      await expect(panel).toHaveCSS("background-image", /panel-frame/);
-      const rect = (await panel.boundingBox())!;
+      const rect = (await page.locator(".room .panel").boundingBox())!;
       expect(rect.height).toBeCloseTo((rect.width * 1348) / 928, 0);
       const world = (await page.locator(".room .world").boundingBox())!;
       const [start, end] = zones[index];
@@ -58,21 +84,28 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       if (room.panelSide === "left")
         expect(rect.x + rect.width).toBeLessThan(x + (start * cover) / 100);
       else expect(rect.x).toBeGreaterThan(x + (end * cover) / 100);
-    } else if (name !== "mid") {
-      await expect(
-        page.locator(".panel,.overlay").filter({ visible: true }).last(),
-      ).toHaveCSS("border-image-source", /panel-paper/);
     }
     if (name === "tree") {
       const world = (await page.locator(".tree .world").boundingBox())!;
-      expect(world.x + world.width / 2).toBeCloseTo(
-        viewport!.width * (mobile ? 0.5 : 0.68),
-        0,
-      );
-      expect(world.y).toBeLessThanOrEqual(0);
-      expect(world.y + world.height).toBeGreaterThanOrEqual(
-        viewport!.height * (mobile ? 0.5 : 1) - 1,
-      );
+      const panel = (await page.locator(".tree .panel").boundingBox())!;
+      const bar = (await page.locator("header").boundingBox())!;
+      const { width, height } = viewport!;
+      const { x, y, w, h } = assets.tree.treeBox;
+      const left = world.x + (world.width * x) / 100;
+      const top = world.y + (world.height * y) / 100;
+      const right = left + (world.width * w) / 100;
+      const bottom = top + (world.height * h) / 100;
+      const start = mobile ? 0 : panel.x + panel.width + width * 0.02;
+      const upper = bar.y + bar.height + height * 0.02;
+      const lower = mobile ? panel.y - width * 0.02 : height * 0.97;
+      expect(left).toBeGreaterThanOrEqual(start - 0.1);
+      expect(right).toBeLessThanOrEqual(width + 0.1);
+      expect(top).toBeGreaterThanOrEqual(upper - 0.1);
+      expect(bottom).toBeLessThanOrEqual(lower + 0.1);
+      expect((left + right) / 2).toBeCloseTo((start + width) / 2, 0);
+      expect((top + bottom) / 2).toBeCloseTo((upper + lower) / 2, 0);
+      expect(Math.min(left - start, top - upper)).toBeCloseTo(0, 0);
+      if (mobile) expect(panel.height).toBeLessThanOrEqual(height * 0.48 + 0.1);
     }
     expect(
       await page.evaluate(() => [

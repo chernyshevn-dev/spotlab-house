@@ -60,10 +60,10 @@ function play(node: Element, frames: Keyframe[], duration: number) {
   return node.animate(frames, { duration, easing, fill: "both" });
 }
 
-function zoom(world: Element, bbox: Pane["bbox"], treeWorld?: Element | null) {
+function zoom(world: Element, bbox: Pane["bbox"], treeBox?: Element | null) {
   const { left, top, width, height } = world.getBoundingClientRect();
   const { x, y, w, h } = bbox;
-  const target = treeWorld?.getBoundingClientRect();
+  const target = treeBox?.getBoundingClientRect();
   const centerX = target ? target.left + target.width / 2 : innerWidth / 2;
   const centerY = target ? target.top + target.height / 2 : innerHeight / 2;
   const dx = centerX - left - (width * (x + w / 2)) / 100;
@@ -71,7 +71,7 @@ function zoom(world: Element, bbox: Pane["bbox"], treeWorld?: Element | null) {
   const scale =
     0.9 *
     Math.min(
-      innerWidth / ((width * w) / 100),
+      (target?.width ?? innerWidth) / ((width * w) / 100),
       Math.min(target?.height ?? innerHeight, innerHeight) /
         ((height * h) / 100),
     );
@@ -138,7 +138,7 @@ export async function transition(
       const target = zoom(
         world,
         "pane" in detail ? detail.pane.bbox : tree.bbox,
-        detail.kind === "tree" ? end.querySelector(".world") : null,
+        detail.kind === "tree" ? end.querySelector(".tree-box") : null,
       );
       motion(world, { ...target, transform: "none" }, target, duration);
     }

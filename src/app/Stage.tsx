@@ -1,5 +1,11 @@
 "use client";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Dolly } from "../scene/dolly";
 import { flushSync } from "react-dom";
 import Image from "next/image";
@@ -21,12 +27,61 @@ import {
 } from "../scene/camera";
 
 const { midInWide, wideFocus } = assets.facade;
-const paper = {
-  "--paper": image(assets.panelTexture).backgroundImage,
+const { treeBox } = assets.tree;
+const treeCamera = {
+  "--tree-width": treeBox.w / 100,
+  "--tree-height": treeBox.h / 100,
+  "--center-x": treeBox.x + treeBox.w / 2 + "%",
+  "--center-y": treeBox.y + treeBox.h / 2 + "%",
 } as CSSProperties;
+
+const { vertical, wide: horizontal, slice } = assets.panels;
+const cuts = [slice.top, slice.right, slice.bottom, slice.left];
+const paper = {
+  "--vertical": image(vertical).backgroundImage,
+  "--wide": image(horizontal).backgroundImage,
+  "--cuts": cuts.join(" "),
+  "--edges": cuts.map((n) => n + "px").join(" "),
+} as CSSProperties;
+
+function Panel({
+  as: Tag = "div",
+  children,
+  className = "",
+  ...props
+}: {
+  as?: "aside" | "div" | "nav" | "p";
+  className?: string;
+  children: ReactNode;
+  id?: string;
+  role?: string;
+  "data-open"?: boolean;
+}) {
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const node = ref.current!;
+    const observer = new ResizeObserver(([entry]) => {
+      const { inlineSize, blockSize } = entry.borderBoxSize[0];
+      node.dataset.wide = String(inlineSize > 1.1 * blockSize);
+    });
+    observer.observe(node, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <Tag
+      {...props}
+      ref={(node) => {
+        ref.current = node;
+      }}
+      className={"paper " + className}
+      style={paper}
+    >
+      {children}
+    </Tag>
+  );
+}
+
 const facadeStyle = {
-  ...paper,
-  "--frame": image(assets.panelFrame).backgroundImage,
   "--crop-x": midInWide.x + "%",
   "--crop-y": midInWide.y + "%",
   "--crop-w": midInWide.w / 100,
@@ -161,7 +216,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
       const paths = steps.map(source);
-      if (to.kind === "room") paths.push(assets.panelFrame);
       await Promise.all(paths.map(preload));
       const panel = stage.current!.querySelector(".panel");
       if (panel)
@@ -230,6 +284,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     [
       assets.facade.mid,
       assets.tree.close,
+      vertical,
+      horizontal,
       ...panes.map((p) => p.outside),
     ].forEach(warm);
     return () => dolly.stop();
@@ -329,14 +385,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   }
 
   const selected =
-    shot.kind === "wide"
-      ? wide
-      : shot.kind === "tree" || ("pane" in shot && shot.pane.id === "team")
-        ? shot
-        : mid;
+    "pane" in shot ? (shot.pane.id === "team" ? "room" : "mid") : shot.kind;
   return (
     <>
-      <header className="masthead" style={paper}>
+      <header className="masthead">
         {hasLogo ? (
           <Image
             className="brand"
@@ -357,22 +409,17 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         >
           {site.nav.menu}
         </button>
-        <nav id="navigation" data-open={menu}>
+        <Panel as="nav" id="navigation" data-open={menu}>
           {navigation.map(([label, target]) => (
             <button
               key={label}
-              aria-current={
-                selected.kind === target.kind ||
-                (selected.kind === "window" && target.kind === "room")
-                  ? "page"
-                  : undefined
-              }
+              aria-current={selected === target.kind ? "page" : undefined}
               onClick={() => go(target)}
             >
               {label}
             </button>
           ))}
-        </nav>
+        </Panel>
       </header>
       <main
         ref={stage}
@@ -408,6 +455,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               <div
                 key={source(frame)}
                 className={"frame " + frame.kind}
+                style={frame.kind === "tree" ? treeCamera : undefined}
                 data-side={
                   frame.kind === "room"
                     ? frame.pane.detail.panelSide
@@ -440,6 +488,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       onClick={() => go(mid)}
                     />
                   )}
+                  {frame.kind === "tree" && (
+                    <div className="tree-box" style={box(treeBox)} />
+                  )}
                   {frame.kind === "tree" &&
                     ornaments.map(({ x, y, d }, i) => (
                       <button
@@ -466,7 +517,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     ))}
                 </div>
                 {frame.kind === "wide" && (
-                  <div className="overlay intro">
+                  <Panel className="overlay intro">
                     <div className="eyebrow">{site.hero.eyebrow}</div>
                     <h1>{site.hero.h1}</h1>
                     <p>{site.hero.lead[0]}</p>
@@ -474,7 +525,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       {site.hero.button}
                     </button>
                     <small>{site.hero.gesture}</small>
-                  </div>
+                  </Panel>
                 )}
                 {show && frame.kind === "mid" && (
                   <>
@@ -496,7 +547,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   </>
                 )}
                 {show && (frame.kind === "room" || frame.kind === "tree") && (
-                  <aside className="panel">
+                  <Panel as="aside" className="panel">
                     <div className="scroll">
                       {frame.kind === "room" ? (
                         <Room pane={frame.pane} />
@@ -533,17 +584,17 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                         </button>
                       )}
                     </div>
-                  </aside>
+                  </Panel>
                 )}
                 {frame === shot && frame.kind === "night" && (
-                  <div className="overlay thanks">
+                  <Panel className="overlay thanks">
                     <h2>{site.final.title}</h2>
                     <p>{site.final.text}</p>
                     <p>{site.final.closing}</p>
                     <button className="pill" onClick={() => go(mid)}>
                       {site.ui.return}
                     </button>
-                  </div>
+                  </Panel>
                 )}
               </div>
             );
@@ -552,7 +603,11 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         <span className="sr" aria-live="polite">
           {description(shot)}
         </span>
-        {failed && <p role="alert">{site.ui.error}</p>}
+        {failed && (
+          <Panel as="p" role="alert">
+            {site.ui.error}
+          </Panel>
+        )}
       </main>
     </>
   );
