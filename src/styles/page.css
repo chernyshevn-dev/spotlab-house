@@ -148,7 +148,6 @@ body:has(.stage[aria-busy="true"]) nav {
   left: min(0px, 100vw - 160dvh);
   top: min(0px, 50dvh - 31.25vw);
 }
-.wide .world,
 .room .world,
 .window .world,
 .night .world {
@@ -156,35 +155,43 @@ body:has(.stage[aria-busy="true"]) nav {
   height: 100dvh;
   inset: 0;
 }
-.wide .world {
-  background-position: var(--focus);
-}
-@media (max-aspect-ratio: 3/2) {
-  .wide .world {
-    background-position: right center;
-  }
-}
-.stage[aria-busy="true"] .mid .backdrop {
+.stage[aria-busy="true"][data-approach="false"] .mid .backdrop {
   display: block;
 }
+/* Interpolate from the wide focus to the inverse crop transform. */
 [data-approach="true"] {
   touch-action: pinch-zoom;
+  --start-x: calc(max(0px, 160dvh - 100vw) * (1 - var(--focus-x)));
+  --zoom-x: calc(1 + var(--progress) * (1 / var(--crop-w) - 1));
+  --zoom-y: calc(1 + var(--progress) * (1 / var(--crop-h) - 1));
+  --pan-x: calc(var(--progress) * var(--crop-x) / var(--crop-w));
+  --pan-y: calc(var(--progress) * var(--crop-y) / var(--crop-h));
+  --camera: translate(
+    calc((1 - var(--progress)) * var(--start-x) - var(--pan-x)),
+    calc(-1 * var(--pan-y))
+  ) scale(var(--zoom-x), var(--zoom-y));
+}
+@media (max-aspect-ratio: 3/2) {
+  [data-approach="true"] {
+    --start-x: 0px;
+  }
+}
+[data-approach="true"] .world {
+  transform-origin: top left;
+  transform: var(--camera);
+}
+[data-approach="true"] .mid .world {
+  transform: var(--camera) translate(var(--crop-x), var(--crop-y))
+    scale(var(--crop-w), var(--crop-h));
 }
 [data-approach="true"] .mid {
-  opacity: var(--progress);
+  --fade: clamp(0, (var(--progress) - 0.65) / 0.3, 1);
+  opacity: calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
 }
 .intro {
-  opacity: clamp(0, 1 - var(--progress) * 2, 1);
+  opacity: clamp(0, 1 - var(--progress) / 0.35, 1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-approach="true"] .wide .world {
-    transform-origin: 56% 45%;
-    transform: translate(calc(-4% * var(--progress)), calc(2% * var(--progress)))
-      scale(calc(1 + 0.42 * var(--progress)));
-  }
-  [data-approach="true"] .mid .world {
-    transform: scale(calc(0.92 + 0.08 * var(--progress)));
-  }
   .intro {
     translate: 0 calc(30px * var(--progress));
   }
@@ -539,6 +546,15 @@ article {
     width: 100vw;
     left: 0;
     height: 45dvh;
+  }
+  /* Keep the zoom inside the original mobile scene. */
+  [data-approach="true"] .wide .world {
+    clip-path: inset(
+      calc(var(--pan-y) / var(--zoom-y))
+      calc(100% - (100% + var(--pan-x)) / var(--zoom-x))
+      calc(100% - (100% + var(--pan-y)) / var(--zoom-y))
+      calc(var(--pan-x) / var(--zoom-x))
+    );
   }
   .wide,
   .mid {

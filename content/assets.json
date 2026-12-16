@@ -9,6 +9,12 @@
       "width": 2400,
       "height": 1500
     },
+    "midInWide": {
+      "x": 17.788,
+      "y": 6.875,
+      "w": 79.576,
+      "h": 79.576
+    },
     "wideFocus": {
       "objectPosition": "55% 50%",
       "keepRightEdge": true,

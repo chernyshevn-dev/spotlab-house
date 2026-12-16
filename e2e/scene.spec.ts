@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import assets from "../content/assets.json" with { type: "json" };
 import site from "../content/site.json" with { type: "json" };
 
 test("one fixed scene on Pages", async ({ page, viewport }) => {
@@ -122,6 +123,9 @@ test("reversible approach", async ({ page, viewport }) => {
   await page.evaluate(() => document.fonts.ready);
   const mid = page.locator(".mid");
   const opacity = () => mid.evaluate(el => Number(getComputedStyle(el).opacity));
+  const progress = () => page.locator("main").evaluate(el =>
+    Number(getComputedStyle(el).getPropertyValue("--progress")),
+  );
   const swipe = async (start: number, end: number) => {
     const stage = page.locator("main");
     await stage.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 100, clientY: start }] });
@@ -133,20 +137,39 @@ test("reversible approach", async ({ page, viewport }) => {
     await swipe(350, 400);
   } else {
     await page.mouse.wheel(0, 500);
-    await expect.poll(opacity).toBeCloseTo(0.5, 2);
+    await expect.poll(progress).toBeCloseTo(0.5, 2);
+    await expect.poll(opacity).toBe(0);
     await expect(page.locator(".hotspot")).toHaveCount(0);
     await page.mouse.wheel(0, -250);
-    await expect.poll(opacity).toBeCloseTo(0.25, 2);
-    await page.mouse.wheel(0, 750);
+    await expect.poll(progress).toBeCloseTo(0.25, 2);
+    await expect.poll(opacity).toBe(0);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(progress).toBeCloseTo(0.85, 2);
+    await expect.poll(opacity).toBeCloseTo(20 / 27, 2);
+    const error = await page.evaluate(({ x, y, w, h }) => {
+      const wide = document.querySelector(".wide .world")!.getBoundingClientRect();
+      const mid = document.querySelector(".mid .world")!.getBoundingClientRect();
+      return Math.max(
+        Math.abs(mid.x - wide.x - wide.width * x / 100),
+        Math.abs(mid.y - wide.y - wide.height * y / 100),
+        Math.abs(mid.width - wide.width * w / 100),
+        Math.abs(mid.height - wide.height * h / 100),
+      );
+    }, assets.facade.midInWide);
+    expect(error).toBeLessThan(0.1);
+    await page.mouse.wheel(0, 150);
     await expect(page.locator(".back")).toBeVisible();
     await expect.poll(opacity).toBe(1);
     for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -8);
-    await expect.poll(opacity).toBeCloseTo(0.96, 2);
+    await expect.poll(progress).toBeCloseTo(0.96, 2);
+    await expect.poll(opacity).toBe(1);
     await expect(page.locator(".hotspot")).toHaveCount(0);
     await page.mouse.wheel(0, -360);
-    await expect.poll(opacity).toBeCloseTo(0.6, 2);
+    await expect.poll(progress).toBeCloseTo(0.6, 2);
+    await expect.poll(opacity).toBe(0);
     await page.mouse.wheel(0, -600);
   }
+  await expect.poll(progress).toBe(0);
   await expect.poll(opacity).toBe(0);
   await expect(page.locator(".enter")).toBeVisible();
 });

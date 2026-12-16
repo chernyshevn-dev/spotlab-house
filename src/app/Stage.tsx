@@ -20,6 +20,14 @@ import {
   type Shot,
 } from "../scene/camera";
 
+const { midInWide, wideFocus } = assets.facade;
+const facadeStyle = {
+  "--crop-x": midInWide.x + "%",
+  "--crop-y": midInWide.y + "%",
+  "--crop-w": midInWide.w / 100,
+  "--crop-h": midInWide.h / 100,
+  "--focus-x": parseFloat(wideFocus.objectPosition) / 100,
+} as CSSProperties;
 const { tree } = windowsData;
 const stops = [...panes, tree];
 const { partners } = partnersData;
@@ -266,6 +274,7 @@ export default function Stage() {
         aria-busy={busy}
         data-scene={shot.kind}
         data-approach={approach}
+        style={facadeStyle}
         onTouchStart={(e) => {
           const panel = (e.target as Element).closest(".panel");
           touch.current = panel?.querySelector(".scroll")?.scrollTop
@@ -294,18 +303,7 @@ export default function Stage() {
               inert={!show || busy}
             >
               <div className="backdrop" style={style} />
-              <div
-                className="world"
-                style={
-                  {
-                    ...style,
-                    "--focus":
-                      frame.kind === "wide"
-                        ? assets.facade.wideFocus.objectPosition
-                        : undefined,
-                  } as CSSProperties
-                }
-              >
+              <div className="world" style={style}>
                 {show && frame.kind === "wide" && (
                   <button
                     className="enter"
