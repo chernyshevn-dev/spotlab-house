@@ -2,6 +2,7 @@
 import {
   type CSSProperties,
   type ReactNode,
+  type PointerEvent,
   useEffect,
   useRef,
   useState,
@@ -33,6 +34,7 @@ const treeCamera = {
   "--wide-aspect": assets.panels.wideAspect,
   "--tree-width": treeBox.w / 100,
   "--tree-height": treeBox.h / 100,
+  "--tree-left": treeBox.x + "%",
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
   "--center-y": treeBox.y + treeBox.h / 2 + "%",
 } as CSSProperties;
@@ -96,6 +98,60 @@ function warm(path: string) {
   void preload(path).catch(() => {});
 }
 
+function FundLink({
+  fund,
+  fixed = false,
+  named,
+}: {
+  fund: Pane["funds"][number];
+  fixed?: boolean;
+  named?: boolean;
+}) {
+  return (
+    <a
+      className="pill"
+      href={fund.url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {fixed ? (
+        <>
+          {named ? fund.name : site.ui.help.replace(" ↗", "")}
+          <span aria-hidden="true">→</span>
+        </>
+      ) : (
+        site.ui.help
+      )}
+    </a>
+  );
+}
+
+function ScrollText({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const update = () => {
+      el.toggleAttribute(
+        "data-more",
+        el.scrollTop + el.clientHeight < el.scrollHeight - 1,
+      );
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    observer.observe(el.firstElementChild!);
+    el.addEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", update);
+    };
+  }, []);
+  return (
+    <div className="scroll" ref={ref}>
+      <div className="copy">{children}</div>
+    </div>
+  );
+}
+
 function Room({ pane }: { pane: Pane }) {
   return (
     <>
@@ -117,14 +173,7 @@ function Room({ pane }: { pane: Pane }) {
           )}
           <h3>{fund.name}</h3>
           <p>{fund.about}</p>
-          <a
-            className="pill"
-            href={fund.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {site.ui.help}
-          </a>
+          <FundLink fund={fund} />
         </article>
       ))}
       {pane.id === "team" && (
@@ -302,7 +351,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     };
     const wheel = (e: WheelEvent) => {
       if (!approach || e.ctrlKey) return;
-      const content = (e.target as Element).closest?.(".paper-content");
+      const content = (e.target as Element).closest?.(
+        ".scroll, .paper-content",
+      );
       if (content && content.scrollHeight > content.clientHeight) return;
       e.preventDefault();
       if (locked.current || matchMedia("(pointer: coarse)").matches) return;
@@ -319,12 +370,15 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     };
   });
 
-  function highlight(i: number) {
-    const index = i % ornaments.length;
+  function highlight(index: number) {
     return {
       "data-lit": active === index,
-      onMouseEnter: () => setActive(index),
-      onMouseLeave: () => setActive(null),
+      onPointerEnter: (event: PointerEvent) => {
+        if (event.pointerType === "mouse") setActive(index);
+      },
+      onPointerLeave: (event: PointerEvent) => {
+        if (event.pointerType === "mouse") setActive(null);
+      },
       onFocus: () => setActive(index),
       onBlur: () => setActive(null),
       onClick: () => setActive(index),
@@ -431,7 +485,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         style={facadeStyle}
         onTouchStart={(e) => {
           const target = e.target as Element;
-          const content = target.closest(".paper-content");
+          const content = target.closest(".scroll, .paper-content");
           touch.current =
             target.closest(".scroll")?.scrollTop ||
             (content && content.scrollHeight > content.clientHeight)
@@ -496,35 +550,36 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     <div className="tree-box" style={box(treeBox)} />
                   )}
                   {frame.kind === "tree" &&
-                    ornaments.map(({ x, y, d }, i) => (
-                      <button
-                        key={i}
-                        className="ball"
-                        aria-label={partners
-                          .filter((_, n) => n % ornaments.length === i)
-                          .map((p) => p.name)
-                          .join(", ")}
-                        style={{
-                          left: x + "%",
-                          top: y + "%",
-                          width: d + "%",
-                          ...style,
-                          backgroundSize: 10000 / d + "% auto",
-                          backgroundPosition:
-                            ((x - d / 2) / (100 - d)) * 100 +
-                            "% " +
-                            ((y - d * 0.8) / (100 - d * 1.6)) * 100 +
-                            "%",
-                        }}
-                        {...highlight(i)}
-                      />
-                    ))}
+                    ornaments
+                      .slice(0, partners.length)
+                      .map(({ x, y, d }, i) => (
+                        <button
+                          key={i}
+                          className="ball"
+                          aria-label={partners[i].name}
+                          style={{
+                            left: x + "%",
+                            top: y + "%",
+                            width: d + "%",
+                            ...style,
+                            backgroundSize: 10000 / d + "% auto",
+                            backgroundPosition:
+                              ((x - d / 2) / (100 - d)) * 100 +
+                              "% " +
+                              ((y - d * 0.8) / (100 - d * 1.6)) * 100 +
+                              "%",
+                          }}
+                          {...highlight(i)}
+                        />
+                      ))}
                 </div>
                 {frame.kind === "wide" && (
                   <Panel className="overlay intro">
-                    <div className="eyebrow">{site.hero.eyebrow}</div>
-                    <h1>{site.hero.h1}</h1>
-                    <p>{site.hero.lead[0]}</p>
+                    <ScrollText>
+                      <div className="eyebrow">{site.hero.eyebrow}</div>
+                      <h1>{site.hero.h1}</h1>
+                      <p>{site.hero.lead[0]}</p>
+                    </ScrollText>
                     <button className="pill" onClick={() => go(mid)}>
                       {site.hero.button}
                     </button>
@@ -552,7 +607,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                 )}
                 {show && (frame.kind === "room" || frame.kind === "tree") && (
                   <Panel as="aside" className="panel">
-                    <div className="scroll">
+                    <ScrollText>
                       {frame.kind === "room" ? (
                         <Room pane={frame.pane} />
                       ) : (
@@ -563,14 +618,30 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                           <h3>{site.tree.listTitle}</h3>
                           <div className="partners">
                             {partners.map((p, i) => (
-                              <button key={i} {...highlight(i)}>
+                              <button
+                                key={i}
+                                data-marker={i >= ornaments.length}
+                                {...highlight(i)}
+                              >
                                 {p.name}
                               </button>
                             ))}
                           </div>
                         </>
                       )}
-                    </div>
+                    </ScrollText>
+                    {frame.kind === "room" && frame.pane.funds.length > 0 && (
+                      <div className="fund-links">
+                        {frame.pane.funds.map((fund) => (
+                          <FundLink
+                            key={fund.id}
+                            fund={fund}
+                            fixed
+                            named={frame.pane.funds.length > 1}
+                          />
+                        ))}
+                      </div>
+                    )}
                     <div className="actions">
                       <button onClick={() => back()}>{site.ui.back}</button>
                       {frame.kind === "room" && (
@@ -592,9 +663,11 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                 )}
                 {frame === shot && frame.kind === "night" && (
                   <Panel className="overlay thanks">
-                    <h2>{site.final.title}</h2>
-                    <p>{site.final.text}</p>
-                    <p>{site.final.closing}</p>
+                    <ScrollText>
+                      <h2>{site.final.title}</h2>
+                      <p>{site.final.text}</p>
+                      <p>{site.final.closing}</p>
+                    </ScrollText>
                     <button className="pill" onClick={() => go(mid)}>
                       {site.ui.return}
                     </button>

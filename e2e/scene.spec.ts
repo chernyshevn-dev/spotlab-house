@@ -32,17 +32,40 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     const panel = page.locator(selector);
     const rect = (await panel.boundingBox())!;
     const path = wide ? assets.panels.wide : assets.panels.vertical;
-    expect(rect.height).toBeCloseTo(rect.width * (wide ? 0.5 : 1348 / 928), 0);
-    await expect(panel).toHaveCSS("background-image", new RegExp(path));
-    await expect(panel).toHaveCSS("background-size", "100% 100%");
-    await expect(panel).toHaveCSS("border-image-source", "none");
     if (mobile && wide) {
+      expect(rect.height).toBeGreaterThanOrEqual(viewport!.height / 2);
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
+      const scroll = panel.locator(".scroll");
+      await expect(scroll).toHaveJSProperty("scrollTop", 0);
+      const area = (await scroll.boundingBox())!;
+      const actions = panel.locator(
+        ".actions button, .fund-links a, .paper-content > button",
+      );
+      expect(await actions.count()).toBeGreaterThan(0);
+      for (const action of await actions.all()) {
+        await expect(action).toBeInViewport({ ratio: 1 });
+        expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(
+          area.y + area.height - 0.1,
+        );
+      }
+    } else {
+      expect(rect.height).toBeCloseTo(
+        rect.width * (wide ? 0.5 : 1348 / 928),
+        0,
+      );
+      await expect(panel).toHaveCSS("background-image", new RegExp(path));
+      await expect(panel).toHaveCSS("background-size", "100% 100%");
+      if (viewport?.width === 1440 && wide) {
+        expect(rect.x).toBeCloseTo(57.6, 0);
+        expect(rect.width).toBeCloseTo(604.8, 0);
+        expect(rect.y + rect.height).toBeCloseTo(846, 0);
+      }
     }
     return rect;
   };
   let index = 0;
+  let shot = 0;
   const state = async (name: string) => {
     await expect(page.locator("main[aria-busy=false]")).toHaveAttribute(
       "data-scene",
@@ -81,6 +104,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         "." + name + " :is(.panel,.overlay)",
         mobile || name === "wide" || name === "night",
       );
+    if (mobile && ["room", "tree", "night"].includes(name)) {
+      const scene = (await page.locator("." + name + " .world").boundingBox())!;
+      const panel = (await page.locator(".panel, .thanks").boundingBox())!;
+      expect(scene.y + scene.height).toBeGreaterThanOrEqual(panel.y - 0.1);
+    }
     if (name === "room" && !mobile) {
       const rect = (await page.locator(".room .panel").boundingBox())!;
       expect(rect.width).toBeCloseTo(viewport!.width * 0.27, 0);
@@ -105,12 +133,25 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const bottom = top + (world.height * h) / 100;
       const start = mobile ? 0 : panel.x + panel.width + width * 0.02;
       const upper = bar.y + bar.height + height * 0.02;
-      const lower = mobile ? panel.y - width * 0.02 : height * 0.97;
+      const lower = mobile ? panel.y : height * 0.97;
       expect(left).toBeGreaterThanOrEqual(start - 0.1);
       expect(right).toBeLessThanOrEqual(width + 0.1);
       expect(top).toBeGreaterThanOrEqual(upper - 0.1);
       expect(bottom).toBeLessThanOrEqual(lower + 0.1);
-      expect((left + right) / 2).toBeCloseTo((start + width) / 2, 0);
+      if (mobile) {
+        expect((left + right) / 2).toBeCloseTo(width / 2, 0);
+        for (const partner of (
+          await page.locator(".partners button").all()
+        ).slice(0, 2)) {
+          await expect(partner).toBeInViewport({ ratio: 1 });
+          expect((await partner.boundingBox())!.height).toBeGreaterThanOrEqual(
+            44,
+          );
+        }
+      } else {
+        expect(left).toBeCloseTo(start, 0);
+        expect(panel.x).toBeCloseTo(width * 0.02, 0);
+      }
       expect((top + bottom) / 2).toBeCloseTo((upper + lower) / 2, 0);
       expect(Math.min(left - start, top - upper)).toBeCloseTo(0, 0);
       if (!mobile) {
@@ -128,8 +169,31 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     if (process.env.SHOTS) {
       await page.waitForTimeout(650);
       await page.screenshot({
-        path: "/tmp/scene-" + viewport?.width + "-" + name + ".png",
+        path:
+          "/tmp/scene-" + viewport?.width + "-" + ++shot + "-" + name + ".png",
       });
+    }
+    if (name === "room") {
+      const logo = page.locator("article .logo");
+      if (await logo.count()) {
+        await expect(logo).toHaveCSS("object-fit", "contain");
+        await expect(logo).toHaveCSS(
+          "background-color",
+          "rgba(244, 242, 234, 0.88)",
+        );
+        if (process.env.SHOTS) {
+          await logo.scrollIntoViewIfNeeded();
+          await logo.screenshot({
+            path: "/tmp/logo-" + viewport!.width + "-" + shot + ".png",
+          });
+        }
+      }
+      if (mobile && (await page.locator(".group").count())) {
+        const scroll = page.locator(".panel .scroll");
+        await expect(scroll).toHaveAttribute("data-more", "");
+        await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
+        await expect(scroll).not.toHaveAttribute("data-more", "");
+      }
     }
   };
   await state("wide");
@@ -154,11 +218,6 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   }
   await expect(page.locator("main")).toHaveAttribute("data-scene", "window");
   await state("room");
-  if (viewport?.width === 390) {
-    const picture = await page.locator(".room .world").boundingBox();
-    expect(picture?.y).toBe(0);
-    expect(picture!.height).toBeCloseTo(viewport.height * 0.46, 0);
-  }
   await expect(page.locator("article a")).toHaveAttribute(
     "href",
     "https://starikam.org",
@@ -172,10 +231,29 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   const names = page.locator(".partners button");
   const balls = page.locator(".ball");
   await expect(balls).toHaveCount(11);
-  await names.nth(11).hover();
-  await expect(balls.first()).toHaveAttribute("data-lit", "true");
+  const lit = page.locator('.ball[data-lit="true"]');
+  for (let i = 0; i < (await names.count()); i++) {
+    const name = names.nth(i);
+    if (mobile) await name.tap();
+    else await name.hover();
+    await expect(name).toHaveAttribute("data-lit", "true");
+    if (i < 11) {
+      await expect(lit).toHaveCount(1);
+      await expect(balls.nth(i)).toHaveAttribute("data-lit", "true");
+      await expect(lit).toHaveAccessibleName(await name.innerText());
+    } else {
+      await expect(lit).toHaveCount(0);
+      expect(
+        await name.evaluate((el) => getComputedStyle(el, "::after").boxShadow),
+      ).not.toBe("none");
+    }
+  }
+  await names.nth(3).focus();
+  await expect(balls.nth(3)).toHaveAttribute("data-lit", "true");
+  await names.nth(14).focus();
+  await expect(lit).toHaveCount(0);
   await balls.nth(1).hover();
-  await expect(names.nth(12)).toHaveAttribute("data-lit", "true");
+  await expect(names.nth(1)).toHaveAttribute("data-lit", "true");
   await page.keyboard.press("Escape");
   await state("mid");
   await expect(page.locator("nav button")).toHaveCount(4);

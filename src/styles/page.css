@@ -245,9 +245,10 @@ body:has(.stage[aria-busy="true"]) nav {
     var(--zone-width) / var(--tree-width),
     var(--zone-height) * 1.6 / var(--tree-height)
   );
-  left: calc(var(--zone-left) + var(--zone-width) / 2);
+  /* Keep the tree near the panel even on wide screens. */
+  left: var(--zone-left);
   top: calc(var(--zone-top) + var(--zone-height) / 2);
-  translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
+  translate: calc(-1 * var(--tree-left)) calc(-1 * var(--center-y));
 }
 .tree-box {
   position: absolute;
@@ -513,7 +514,13 @@ body:has(.stage[aria-busy="true"]) nav {
   top: var(--zone-top);
   translate: none;
 }
-.scroll {
+.fund-links {
+  display: none;
+}
+.overlay .scroll {
+  display: contents;
+}
+.panel .scroll {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -527,9 +534,9 @@ article + article {
 .logo {
   float: right;
   object-fit: contain;
-  background: white;
+  background: rgba(244, 242, 234, 0.88);
   padding: 6px;
-  border-radius: 10px;
+  border-radius: 16px;
   margin-left: 12px;
 }
 .group {
@@ -561,7 +568,8 @@ article + article {
 .actions button {
   min-height: 44px;
 }
-.tree .scroll {
+.tree .copy {
+  min-height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -583,6 +591,20 @@ article + article {
 .partners [data-lit="true"] {
   background: var(--accent);
   color: #233b2e;
+}
+.partners [data-marker="true"][data-lit="true"] {
+  background: none;
+  color: var(--accent);
+}
+.partners [data-marker="true"][data-lit="true"]::after {
+  content: "";
+  display: inline-block;
+  margin-left: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff2a1;
+  box-shadow: 0 0 8px 3px #ffad43;
 }
 @media (width < 1280px) {
   .partners {
@@ -661,6 +683,10 @@ article + article {
     --zone-left: 0px;
     --zone-bottom: calc(var(--sheet) + 2vw);
   }
+  .tree .world {
+    left: 50%;
+    translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
+  }
   .picker {
     left: 5vw;
     width: 90vw;
@@ -709,6 +735,115 @@ article + article {
   }
   .panel .scroll {
     overflow: visible;
+  }
+  .partners button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 768px) {
+  .stage,
+  .tree {
+    --sheet: 58dvh;
+  }
+  .overlay,
+  .room[data-side] .panel,
+  .tree .panel {
+    --inset: 5% 5vw max(12px, env(safe-area-inset-bottom));
+    inset: auto 0 0;
+    translate: none;
+    width: 100%;
+    height: var(--sheet);
+    aspect-ratio: auto;
+    background: none;
+  }
+  /* Bleed the transparent edges offscreen, keeping the top sprig. */
+  :is(.overlay, .panel)::before {
+    content: "";
+    position: absolute;
+    inset: min(-13%, -6vw) min(-5dvh, -4vw) -9% -5vw;
+    background: var(--wide) right top / cover no-repeat;
+  }
+  .room[data-side] .world,
+  .night .world {
+    width: 100%;
+    height: calc(100dvh - var(--sheet) + 2dvh);
+    left: 0;
+  }
+  .tree {
+    --zone-left: 0px;
+    --zone-bottom: var(--sheet);
+  }
+  .tree .world {
+    left: 50%;
+    translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
+  }
+  /* Use a smaller corner decoration to leave the tree base clear. */
+  .tree .panel::before {
+    inset: -25% -12% -10%;
+    clip-path: inset(18.5% 0 0);
+    background-position: center;
+  }
+  .tree .panel::after {
+    content: "";
+    position: absolute;
+    top: -25px;
+    right: -17px;
+    width: 132px;
+    height: 45px;
+    background: var(--wide) right top / 460px auto no-repeat;
+    mask-image: linear-gradient(black 75%, transparent);
+    pointer-events: none;
+  }
+  :is(.panel, .overlay) .paper-content {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  :is(.panel, .overlay) .scroll {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    flex: 1;
+    padding: 4px;
+  }
+  .scroll[data-more] {
+    mask-image: linear-gradient(black calc(100% - 48px), transparent);
+  }
+  .paper-content > :not(.scroll) {
+    flex-shrink: 0;
+  }
+  .fund-links {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .fund-links .pill span {
+    transform: rotate(-45deg);
+    margin-left: 4px;
+  }
+  .fund-links .pill {
+    flex: 1;
+    padding: 0 6px;
+  }
+  article .pill {
+    display: none;
+  }
+  .actions {
+    margin-top: 8px;
+    font-size: clamp(12px, 3.6vw, 14px);
+  }
+  .tree .eyebrow,
+  .tree h2,
+  .tree p {
+    margin-bottom: 6px;
+  }
+  .tree .copy {
+    font-size: 14px;
+  }
+  .partners {
+    gap: 0 8px;
+    margin: 4px 0;
   }
   .partners button {
     min-height: 44px;
