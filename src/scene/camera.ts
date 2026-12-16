@@ -60,16 +60,20 @@ function play(node: Element, frames: Keyframe[], duration: number) {
   return node.animate(frames, { duration, easing, fill: "both" });
 }
 
-function zoom(world: Element, bbox: Pane["bbox"]) {
+function zoom(world: Element, bbox: Pane["bbox"], treeWorld?: Element | null) {
   const { left, top, width, height } = world.getBoundingClientRect();
   const { x, y, w, h } = bbox;
-  const dx = innerWidth / 2 - left - (width * (x + w / 2)) / 100;
-  const dy = innerHeight / 2 - top - (height * (y + h / 2)) / 100;
+  const target = treeWorld?.getBoundingClientRect();
+  const centerX = target ? target.left + target.width / 2 : innerWidth / 2;
+  const centerY = target ? target.top + target.height / 2 : innerHeight / 2;
+  const dx = centerX - left - (width * (x + w / 2)) / 100;
+  const dy = centerY - top - (height * (y + h / 2)) / 100;
   const scale =
     0.9 *
     Math.min(
       innerWidth / ((width * w) / 100),
-      innerHeight / ((height * h) / 100),
+      Math.min(target?.height ?? innerHeight, innerHeight) /
+        ((height * h) / 100),
     );
   return {
     transformOrigin: x + w / 2 + "% " + (y + h / 2) + "%",
@@ -104,7 +108,12 @@ export async function transition(
     };
     if (from.kind === "night" || to.kind === "night") {
       duration = fade = 1800;
-      motion(end, { transform: "scale(1.05)" }, { transform: "scale(1)" }, duration);
+      motion(
+        end,
+        { transform: "scale(1.05)" },
+        { transform: "scale(1)" },
+        duration,
+      );
     } else if (from.kind === "room" && to.kind === "room") {
       duration = fade = 800;
     } else if (from.kind === "room" || to.kind === "room") {
@@ -129,6 +138,7 @@ export async function transition(
       const target = zoom(
         world,
         "pane" in detail ? detail.pane.bbox : tree.bbox,
+        detail.kind === "tree" ? end.querySelector(".world") : null,
       );
       motion(world, { ...target, transform: "none" }, target, duration);
     }

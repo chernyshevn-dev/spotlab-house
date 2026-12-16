@@ -3,7 +3,7 @@
   "windows": [
     {
       "id": "elderly",
-      "label": "Пожилые",
+      "label": "Пожилые люди",
       "room": "elderly",
       "fundIds": [
         "starikam"

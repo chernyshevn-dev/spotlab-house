@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
-  timeout: 60000,
+  timeout: process.env.SHOTS ? 120000 : 60000,
   workers: 2,
   use: { baseURL: "http://127.0.0.1:4176/spotlab-house/" },
   webServer: {
@@ -13,6 +13,7 @@ export default defineConfig({
   projects: (["chromium", "webkit"] as const).flatMap((browserName) =>
     [
       { width: 1440, height: 900 },
+      { width: 1280, height: 800 },
       { width: 390, height: 844 },
     ].map((viewport) => ({
       name: browserName + "-" + viewport.width,

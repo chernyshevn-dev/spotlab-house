@@ -49,5 +49,17 @@
     "team": "assets/windows/team.webp",
     "source": "студия v11-1v, скоро v12"
   },
-  "panelFrame": "assets/ui/panel-frame.webp"
+  "panelFrame": "assets/ui/panel-frame.webp",
+  "logo": "assets/ui/logo-light.webp",
+  "windowLight": {
+    "dark": null,
+    "lit": {
+      "elderly": null,
+      "kids": null,
+      "special": null,
+      "animals": null,
+      "team": null
+    },
+    "allLit": null
+  }
 }

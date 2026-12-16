@@ -21,7 +21,12 @@ import {
 } from "../scene/camera";
 
 const { midInWide, wideFocus } = assets.facade;
+const paper = {
+  "--paper": image(assets.panelTexture).backgroundImage,
+} as CSSProperties;
 const facadeStyle = {
+  ...paper,
+  "--frame": image(assets.panelFrame).backgroundImage,
   "--crop-x": midInWide.x + "%",
   "--crop-y": midInWide.y + "%",
   "--crop-w": midInWide.w / 100,
@@ -40,6 +45,10 @@ function warm(path: string) {
 function Room({ pane }: { pane: Pane }) {
   return (
     <>
+      <div className="eyebrow">
+        {pane.detail.title}
+        {!pane.detail.title.includes(pane.label) && " · " + pane.label}
+      </div>
       <h2>{pane.detail.slogan}</h2>
       {pane.funds.map((fund) => (
         <article key={fund.id}>
@@ -113,14 +122,22 @@ function description(shot: Shot) {
   }
 }
 
-export default function Stage() {
+const navigation: [string, Shot][] = [
+  [site.nav.wide, wide],
+  [site.nav.house, mid],
+  [site.nav.team, { kind: "room", pane: panes.find((p) => p.id === "team")! }],
+  [site.nav.tree, { kind: "tree" }],
+];
+const lights = assets.windowLight;
+
+export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const stage = useRef<HTMLElement>(null);
   const locked = useRef(false);
   const touch = useRef<number | null>(null);
   const [shot, setShot] = useState<Shot>(wide);
   const [next, setNext] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
-  const [help, setHelp] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState<number | null>(null);
   const [dolly] = useState(() => new Dolly());
@@ -128,13 +145,15 @@ export default function Stage() {
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
-  async function go(to: Shot, assist = false) {
+  async function go(to: Shot) {
     if (locked.current) return;
     const steps = route(shot, to);
     if (to.kind === "mid" && visited.size === stops.length && !finished)
       steps.push({ kind: "night" });
-    setHelp(assist);
+    setMenu(false);
     setFailed(false);
+    if (!steps.length && (to.kind === "wide" || to.kind === "mid"))
+      steps.push(to);
     if (!steps.length) return;
     locked.current = true;
     dolly.stop();
@@ -155,7 +174,28 @@ export default function Stage() {
         ).finished;
       let current = shot;
       for (const step of steps) {
-        if (current.kind === "wide" || step.kind === "wide") {
+        if (step.kind === "night" && !reduced) {
+          const windows = stage.current!.querySelectorAll(".mid .window-light");
+          const sequence = Array.from(windows, (window, i) => {
+            const timing = {
+              duration: 500,
+              delay: i * 250,
+              fill: "backwards",
+            } as const;
+            window
+              .querySelector(".glass")
+              ?.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+            return window
+              .querySelector(".light")!
+              .animate([{ opacity: 0 }, { opacity: 1 }], timing).finished;
+          });
+          await Promise.all(sequence);
+        }
+        if (
+          current.kind === "wide" ||
+          step.kind === "wide" ||
+          current === step
+        ) {
           await dolly.move(stage.current!, step.kind === "mid", reduced);
         } else {
           flushSync(() => setNext(step));
@@ -169,7 +209,9 @@ export default function Stage() {
       }
       if (current.kind === "night") setFinished(true);
       if (to.kind === "room" || to.kind === "tree") {
-        const updated = new Set(visited).add(to.kind === "room" ? to.pane.id : tree.id);
+        const updated = new Set(visited).add(
+          to.kind === "room" ? to.pane.id : tree.id,
+        );
         setVisited(updated);
         if (updated.size === stops.length) warm(assets.final.image);
       }
@@ -194,6 +236,7 @@ export default function Stage() {
   }, [dolly]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (menu && e.key === "Escape") return setMenu(false);
       if (e.key === "Escape" && shot.kind !== "wide") void back();
       if (
         e.key === "Enter" &&
@@ -208,7 +251,7 @@ export default function Stage() {
       if (locked.current || matchMedia("(pointer: coarse)").matches) return;
       dolly.scrub(stage.current!, e, (arrived) => {
         setShot(arrived ? mid : wide);
-        setHelp(false);
+        setMenu(false);
       });
     };
     window.addEventListener("keydown", key);
@@ -230,42 +273,105 @@ export default function Stage() {
       onClick: () => setActive(index),
     };
   }
-  function controls(grid: boolean) {
-    return stops.map((item) => {
-      const pane = panes.find((candidate) => candidate.id === item.id);
-      const load = () => {
-        if (pane) warm(pane.inside);
-      };
-      return (
-        <button
-          key={item.id}
-          data-visited={visited.has(item.id)}
-          className={grid ? "choice" : "hotspot"}
-          style={grid ? undefined : box(item.bbox)}
-          aria-label={item.label}
-          onMouseEnter={load}
-          onFocus={load}
-          onClick={() => go(pane ? { kind: "room", pane } : { kind: "tree" })}
-        >
-          <span>{item.label}</span>
-        </button>
-      );
-    });
+  function control(item: (typeof stops)[number], grid = false) {
+    const pane = panes.find((p) => p.id === item.id);
+    const load = () => {
+      if (pane) warm(pane.inside);
+    };
+    return (
+      <button
+        key={item.id}
+        data-visited={visited.has(item.id)}
+        className={grid ? "choice" : "hotspot"}
+        style={grid ? undefined : box(item.bbox)}
+        aria-label={item.label}
+        onMouseEnter={load}
+        onFocus={load}
+        onClick={() => go(pane ? { kind: "room", pane } : { kind: "tree" })}
+      >
+        <span>{item.label}</span>
+      </button>
+    );
   }
 
+  function lighting(interactive: boolean) {
+    const replay =
+      next?.kind === "mid" &&
+      visited.size === stops.length &&
+      !finished &&
+      busy;
+    return (
+      <div className="lighting" aria-hidden={!interactive}>
+        {lights.dark && <div className="layer" style={image(lights.dark)} />}
+        {panes.map((pane) => {
+          const lit = lights.lit[pane.id as keyof typeof lights.lit];
+          return (
+            <div
+              className="layer window-light"
+              key={pane.id}
+              data-on={!replay && visited.has(pane.id)}
+            >
+              {interactive && control(pane)}
+              {!lights.dark && <div className="glass" style={box(pane.bbox)} />}
+              <div
+                className={lit ? "light layer" : "light halo"}
+                style={lit ? image(lit) : box(pane.bbox)}
+              />
+            </div>
+          );
+        })}
+        {visited.has(tree.id) && (
+          <div className="halo" style={box(tree.bbox)} />
+        )}
+        {interactive && control(tree)}
+      </div>
+    );
+  }
+
+  const selected =
+    shot.kind === "wide"
+      ? wide
+      : shot.kind === "tree" || ("pane" in shot && shot.pane.id === "team")
+        ? shot
+        : mid;
   return (
     <>
-      <header className="masthead">
-        <div className="brand">
-          {site.brand}
-          <small>{site.title}</small>
-        </div>
-        <nav>
-          <button onClick={() => go(mid)}>{site.nav.house}</button>
-          <button onClick={() => go({ kind: "tree" })}>{site.nav.tree}</button>
-          <button className="pill" onClick={() => go(mid, true)}>
-            {site.cta.label}
-          </button>
+      <header className="masthead" style={paper}>
+        {hasLogo ? (
+          <Image
+            className="brand"
+            src={asset(assets.logo)}
+            alt={site.brand}
+            width={291}
+            height={139}
+            priority
+          />
+        ) : (
+          <strong className="brand">{site.brand}</strong>
+        )}
+        <button
+          className="menu"
+          aria-expanded={menu}
+          aria-controls="navigation"
+          onClick={() => setMenu(!menu)}
+        >
+          {site.nav.menu}
+        </button>
+        <nav id="navigation" data-open={menu}>
+          {navigation.map(([label, target]) => (
+            <button
+              key={label}
+              aria-current={
+                selected.kind === target.kind ||
+                (selected.kind === "window" && target.kind === "room")
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => go(target)}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
       </header>
       <main
@@ -286,147 +392,163 @@ export default function Stage() {
           const dy = e.changedTouches[0].clientY - touch.current;
           if (shot.kind === "wide" && dy <= -40) void go(mid);
           else if (
-            shot.kind !== "wide" && dy >= 40 &&
+            shot.kind !== "wide" &&
+            dy >= 40 &&
             !(e.target as Element).closest(".scroll")?.scrollTop
           )
             void back();
           touch.current = null;
         }}
       >
-        {(approach ? [wide, mid] : next ? [shot, next] : [shot]).map((frame) => {
-          const show = frame === shot && !next;
-          const style = image(source(frame));
-          return (
-            <div
-              key={source(frame)}
-              className={"frame " + frame.kind}
-              inert={!show || busy}
-            >
-              <div className="backdrop" style={style} />
-              <div className="world" style={style}>
-                {show && frame.kind === "wide" && (
-                  <button
-                    className="enter"
-                    aria-label={site.house.title}
-                    onClick={() => go(mid)}
-                  />
-                )}
-                {show && frame.kind === "mid" && controls(false)}
-                {show &&
-                  frame.kind === "tree" &&
-                  ornaments.map(({ x, y, d }, i) => (
-                    <button
-                      key={i}
-                      className="ball"
-                      aria-label={partners
-                        .filter((_, n) => n % ornaments.length === i)
-                        .map((p) => p.name)
-                        .join(", ")}
-                      style={{
-                        left: x + "%",
-                        top: y + "%",
-                        width: d + "%",
-                        ...style,
-                        backgroundSize: 10000 / d + "% auto",
-                        backgroundPosition:
-                          ((x - d / 2) / (100 - d)) * 100 +
-                          "% " +
-                          ((y - d * 0.8) / (100 - d * 1.6)) * 100 +
-                          "%",
-                      }}
-                      {...highlight(i)}
-                    />
-                  ))}
-              </div>
-              {frame.kind === "wide" && (
-                <div className="overlay intro">
-                  <div className="eyebrow">{site.hero.eyebrow}</div>
-                  <h1>{site.hero.h1}</h1>
-                  <p>{site.hero.lead[0]}</p>
-                  <button className="pill" onClick={() => go(mid)}>
-                    {site.hero.button}
-                  </button>
-                  <small>{site.hero.gesture}</small>
-                </div>
-              )}
-              {show && frame.kind === "mid" && (
-                <>
-                  <div className="picker">
-                    <p role="status" className={help ? "help" : ""}>
-                      {help ? site.house.help : site.house.hint}
-                    </p>
-                    <div className="grid">{controls(true)}</div>
-                  </div>
-                  <div className="progress" role="status">
-                    {stops.map(({ id }) => (
-                      <i key={id} data-visited={visited.has(id)} />
-                    ))}
-                    {visited.size} из {stops.length}
-                  </div>
-                  <button className="back" onClick={() => back()}>
-                    {site.ui.start}
-                  </button>
-                </>
-              )}
-              {show && (frame.kind === "room" || frame.kind === "tree") && (
-                <aside
-                  className="panel"
+        {(approach ? [wide, mid] : next ? [shot, next] : [shot]).map(
+          (frame) => {
+            const show = frame === shot && !next;
+            const style = image(source(frame));
+            return (
+              <div
+                key={source(frame)}
+                className={"frame " + frame.kind}
+                data-side={
+                  frame.kind === "room"
+                    ? frame.pane.detail.panelSide
+                    : undefined
+                }
+                inert={!show || busy}
+              >
+                <div className="backdrop" style={style} />
+                <div
+                  className="world"
                   style={
-                    frame.kind === "room" ? image(assets.panelFrame) : undefined
+                    frame.kind === "room"
+                      ? {
+                          ...style,
+                          backgroundPosition:
+                            frame.pane.detail.focusX + "% 50%",
+                        }
+                      : style
                   }
                 >
-                  <div className="scroll">
-                    {frame.kind === "room" ? (
-                      <Room pane={frame.pane} />
-                    ) : (
-                      <>
-                        <h2>{site.tree.slogan}</h2>
-                        {site.tree.text.map((line) => (
-                          <p key={line}>{line}</p>
-                        ))}
-                        <h3>{site.tree.listTitle}</h3>
-                        <div className="partners">
-                          {partners.map((p, i) => (
-                            <button key={i} {...highlight(i)}>
-                              {p.name}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  <div className="actions">
-                    <button onClick={() => back()}>{site.ui.back}</button>
-                    {frame.kind === "room" && (
+                  {(frame.kind === "wide" || frame.kind === "mid") &&
+                    lighting(show && frame.kind === "mid")}
+                  {frame.kind === "night" && lights.allLit && (
+                    <div className="layer" style={image(lights.allLit)} />
+                  )}
+                  {show && frame.kind === "wide" && (
+                    <button
+                      className="enter"
+                      aria-label={site.house.title}
+                      onClick={() => go(mid)}
+                    />
+                  )}
+                  {frame.kind === "tree" &&
+                    ornaments.map(({ x, y, d }, i) => (
                       <button
-                        onClick={() =>
-                          go({
-                            kind: "room",
-                            pane: panes[
-                              (panes.indexOf(frame.pane) + 1) % panes.length
-                            ],
-                          })
-                        }
-                      >
-                        {site.ui.next}
-                      </button>
-                    )}
-                  </div>
-                </aside>
-              )}
-              {frame === shot && frame.kind === "night" && (
-                <div className="overlay thanks">
-                  <h2>{site.final.title}</h2>
-                  <p>{site.final.text}</p>
-                  <p>{site.final.closing}</p>
-                  <button className="pill" onClick={() => go(mid)}>
-                    {site.ui.return}
-                  </button>
+                        key={i}
+                        className="ball"
+                        aria-label={partners
+                          .filter((_, n) => n % ornaments.length === i)
+                          .map((p) => p.name)
+                          .join(", ")}
+                        style={{
+                          left: x + "%",
+                          top: y + "%",
+                          width: d + "%",
+                          ...style,
+                          backgroundSize: 10000 / d + "% auto",
+                          backgroundPosition:
+                            ((x - d / 2) / (100 - d)) * 100 +
+                            "% " +
+                            ((y - d * 0.8) / (100 - d * 1.6)) * 100 +
+                            "%",
+                        }}
+                        {...highlight(i)}
+                      />
+                    ))}
                 </div>
-              )}
-            </div>
-          );
-        })}
+                {frame.kind === "wide" && (
+                  <div className="overlay intro">
+                    <div className="eyebrow">{site.hero.eyebrow}</div>
+                    <h1>{site.hero.h1}</h1>
+                    <p>{site.hero.lead[0]}</p>
+                    <button className="pill" onClick={() => go(mid)}>
+                      {site.hero.button}
+                    </button>
+                    <small>{site.hero.gesture}</small>
+                  </div>
+                )}
+                {show && frame.kind === "mid" && (
+                  <>
+                    <div className="picker">
+                      <p role="status">{site.house.hint}</p>
+                      <div className="grid">
+                        {stops.map((item) => control(item, true))}
+                      </div>
+                    </div>
+                    <div className="progress" role="status">
+                      {stops.map(({ id }) => (
+                        <i key={id} data-visited={visited.has(id)} />
+                      ))}
+                      {visited.size} из {stops.length}
+                    </div>
+                    <button className="back" onClick={() => back()}>
+                      {site.ui.start}
+                    </button>
+                  </>
+                )}
+                {show && (frame.kind === "room" || frame.kind === "tree") && (
+                  <aside className="panel">
+                    <div className="scroll">
+                      {frame.kind === "room" ? (
+                        <Room pane={frame.pane} />
+                      ) : (
+                        <>
+                          <div className="eyebrow">{site.nav.tree}</div>
+                          <h2>{site.tree.slogan}</h2>
+                          <p>{site.tree.text[0]}</p>
+                          <h3>{site.tree.listTitle}</h3>
+                          <div className="partners">
+                            {partners.map((p, i) => (
+                              <button key={i} {...highlight(i)}>
+                                {p.name}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <div className="actions">
+                      <button onClick={() => back()}>{site.ui.back}</button>
+                      {frame.kind === "room" && (
+                        <button
+                          onClick={() =>
+                            go({
+                              kind: "room",
+                              pane: panes[
+                                (panes.indexOf(frame.pane) + 1) % panes.length
+                              ],
+                            })
+                          }
+                        >
+                          {site.ui.next}
+                        </button>
+                      )}
+                    </div>
+                  </aside>
+                )}
+                {frame === shot && frame.kind === "night" && (
+                  <div className="overlay thanks">
+                    <h2>{site.final.title}</h2>
+                    <p>{site.final.text}</p>
+                    <p>{site.final.closing}</p>
+                    <button className="pill" onClick={() => go(mid)}>
+                      {site.ui.return}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          },
+        )}
         <span className="sr" aria-live="polite">
           {description(shot)}
         </span>
