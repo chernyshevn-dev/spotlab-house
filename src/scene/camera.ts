@@ -106,8 +106,12 @@ export async function transition(
     ) => {
       animations.push(play(el, reverse ? [last, first] : [first, last], ms));
     };
+    const mobile = matchMedia("(max-width: 768px)").matches;
     if (from.kind === "night" || to.kind === "night") {
       duration = fade = 1800;
+    } else if (mobile && detail.kind === "tree") {
+      // Dissolve both full frames, keeping the house at its resting crop.
+      duration = fade = 800;
     } else if (from.kind === "room" && to.kind === "room") {
       duration = fade = 800;
     } else if (from.kind === "room" || to.kind === "room") {
@@ -137,7 +141,7 @@ export async function transition(
       motion(world, { ...target, transform: "none" }, target, duration);
     }
     const overlay = outgoing.querySelector(".overlay");
-    if (overlay)
+    if (overlay && !mobile)
       animations.push(
         play(
           overlay,

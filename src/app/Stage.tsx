@@ -250,6 +250,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [dolly] = useState(() => new Dolly());
   const [visited, setVisited] = useState(() => new Set<string>());
   const [preview, setPreview] = useState<string | null>(null);
+  const [sheetTransition, setSheetTransition] = useState<
+    "house" | "final" | null
+  >(null);
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
@@ -273,7 +276,11 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       if (paths.includes(assets.final.image)) paths.push(lights.allLit);
       await Promise.all(paths.map(preload));
       const panel = stage.current!.querySelector(".panel");
-      if (panel)
+      const mobile = matchMedia("(max-width: 768px)").matches;
+      const treeMove = shot.kind === "tree" || to.kind === "tree";
+      const finale = steps.some((step) => step.kind === "night");
+      const keepSheet = mobile && (treeMove || finale || shot.kind === "night");
+      if (panel && !(mobile && shot.kind === "tree"))
         await panel.animate(
           [
             { opacity: 1 },
@@ -304,7 +311,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         ) {
           await dolly.move(stage.current!, step.kind === "mid", reduced);
         } else {
-          flushSync(() => setNext(step));
+          flushSync(() => {
+            if (keepSheet) setSheetTransition(finale ? "final" : "house");
+            setNext(step);
+          });
           await transition(stage.current!, current, step, reduced);
         }
         flushSync(() => {
@@ -326,6 +336,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       setNext(null);
       setFailed(true);
     } finally {
+      setSheetTransition(null);
       locked.current = false;
       setBusy(false);
     }
@@ -415,7 +426,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
 
   function lighting(interactive: boolean, wideView: boolean) {
     const complete = visited.size === stops.length;
-    const replay = complete && !finished && next?.kind === "mid";
+    const replay =
+      complete && !finished && next?.kind === "mid" &&
+      !(shot.kind === "tree" && sheetTransition === "final");
     const allLit = complete && (finished || next?.kind === "night" || !busy);
     return (
       <div className="lighting" aria-hidden={!interactive && !wideView}>
@@ -521,6 +534,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           (frame) => {
             const show = frame === shot && !next;
             const style = image(source(frame));
+            const midSheet = frame.kind === "mid" && sheetTransition;
+            const showThanks =
+              midSheet === "final" ||
+              (frame.kind === "night" && (frame === shot || sheetTransition));
             return (
               <div
                 key={source(frame)}
@@ -594,8 +611,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     </small>
                   </Panel>
                 )}
-                {show && frame.kind === "mid" && (
+                {frame.kind === "mid" && (show || midSheet) && !showThanks && (
                   <>
+                    <div className="house-sheet" style={paper} />
                     <div className="picker">
                       <p role="status">{site.house.hint}</p>
                       <div className="grid">
@@ -613,7 +631,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     </button>
                   </>
                 )}
-                {show && (frame.kind === "room" || frame.kind === "tree") && (
+                {((show && frame.kind === "room") ||
+                  (frame.kind === "tree" && (show || sheetTransition))) && (
                   <Panel as="aside" className="panel">
                     <ScrollText>
                       {frame.kind === "room" ? (
@@ -669,7 +688,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     </div>
                   </Panel>
                 )}
-                {frame === shot && frame.kind === "night" && (
+                {showThanks && (
                   <Panel className="overlay thanks">
                     <ScrollText>
                       <h2>{site.final.title}</h2>
