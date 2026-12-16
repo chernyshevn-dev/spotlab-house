@@ -102,34 +102,9 @@ export async function transition(
     ) => {
       animations.push(play(el, reverse ? [last, first] : [first, last], ms));
     };
-    if (from.kind === "wide" || to.kind === "wide") {
-      duration = fade = 1200;
-      const house = from.kind === "wide" ? outgoing : incoming;
-      const facade = house === outgoing ? incoming : outgoing;
-      const scales = from.kind === "wide" ? [1, 1.42] : [1.42, 1];
-      animations.push(
-        play(
-          house,
-          scales.map((s) => ({ transform: "scale(" + s + ")" })),
-          duration,
-        ),
-        play(
-          facade,
-          (from.kind === "wide" ? [0.92, 1] : [1, 0.92]).map((s) => ({
-            transform: "scale(" + s + ")",
-          })),
-          duration,
-        ),
-      );
-    } else if (from.kind === "night" || to.kind === "night") {
-      duration = fade = 1600;
-      for (const el of [start, end])
-        motion(
-          el,
-          { transform: "scale(1.05)" },
-          { transform: "scale(1)" },
-          duration,
-        );
+    if (from.kind === "night" || to.kind === "night") {
+      duration = fade = 1800;
+      motion(end, { transform: "scale(1.05)" }, { transform: "scale(1)" }, duration);
     } else if (from.kind === "room" && to.kind === "room") {
       duration = fade = 800;
     } else if (from.kind === "room" || to.kind === "room") {

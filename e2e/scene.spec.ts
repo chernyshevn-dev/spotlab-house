@@ -71,10 +71,21 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await expect(names.nth(12)).toHaveAttribute("data-lit", "true");
   await page.keyboard.press("Escape");
   await state("mid");
-  await page.getByText(site.nav.night, { exact: true }).click();
+  await expect(page.locator("nav button")).toHaveCount(3);
+  await expect(page.locator(".progress")).toHaveText("2 из 6");
+  await expect(page.locator('.hotspot[data-visited="true"]')).toHaveCount(2);
+  await page.locator(".hotspot").nth(1).click();
+  await state("room");
+  for (let i = 0; i < 3; i++) {
+    await page.getByText(site.ui.next).click();
+    await state("room");
+  }
+  await expect(page.locator(".group")).toBeVisible();
+  await page.getByText(site.ui.back).click();
   await state("night");
   await page.getByText(site.ui.return).click();
   await state("mid");
+  await expect(page.locator(".progress")).toHaveText("6 из 6");
   expect(errors).toEqual([]);
 });
 
@@ -83,20 +94,59 @@ test("reduced motion, navigation and remaining rooms", async ({ page }) => {
   await page.goto("./");
   await page.keyboard.press("Enter");
   await expect(page.locator(".hotspot").first()).toBeVisible();
-  await page.mouse.wheel(0, -120);
-  await expect(page.locator(".intro")).toBeVisible();
+  await page.locator(".back").click();
+  await expect(page.locator(".enter")).toBeVisible();
   await page.getByText(site.cta.label, { exact: true }).click();
   await expect(page.getByText(site.house.help)).toBeVisible();
   await page.locator(".hotspot").nth(1).click();
   for (const count of [1, 1, 2, 0]) {
     await expect(page.locator(".panel")).toBeVisible();
     await expect(page.locator("article a")).toHaveCount(count);
-    if (count === 2) await expect(page.getByText(site.ui.final)).toBeVisible();
     if (count) await page.getByText(site.ui.next).click();
   }
   await expect(page.locator(".group")).toBeVisible();
-  await page.getByText(site.ui.final).click();
+  await page.getByText(site.ui.next).click();
+  await expect(page.locator("article a")).toHaveCount(1);
+  await page.getByText(site.ui.back).click();
+  await expect(page.locator(".progress")).toHaveText("5 из 6");
+  await expect(page.locator(".night")).toHaveCount(0);
+  await page.locator("nav").getByText(site.nav.tree).click();
+  await page.getByText(site.ui.back).click();
   await expect(
     page.getByRole("heading", { name: site.final.title }),
   ).toBeVisible();
+});
+
+test("reversible approach", async ({ page, viewport }) => {
+  await page.goto("./");
+  await page.evaluate(() => document.fonts.ready);
+  const mid = page.locator(".mid");
+  const opacity = () => mid.evaluate(el => Number(getComputedStyle(el).opacity));
+  const swipe = async (start: number, end: number) => {
+    const stage = page.locator("main");
+    await stage.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 100, clientY: start }] });
+    await stage.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: 100, clientY: end }] });
+  };
+  if (viewport?.width === 390) {
+    await swipe(400, 350);
+    await expect(page.locator(".back")).toBeVisible();
+    await swipe(350, 400);
+  } else {
+    await page.mouse.wheel(0, 500);
+    await expect.poll(opacity).toBeCloseTo(0.5, 2);
+    await expect(page.locator(".hotspot")).toHaveCount(0);
+    await page.mouse.wheel(0, -250);
+    await expect.poll(opacity).toBeCloseTo(0.25, 2);
+    await page.mouse.wheel(0, 750);
+    await expect(page.locator(".back")).toBeVisible();
+    await expect.poll(opacity).toBe(1);
+    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -8);
+    await expect.poll(opacity).toBeCloseTo(0.96, 2);
+    await expect(page.locator(".hotspot")).toHaveCount(0);
+    await page.mouse.wheel(0, -360);
+    await expect.poll(opacity).toBeCloseTo(0.6, 2);
+    await page.mouse.wheel(0, -600);
+  }
+  await expect.poll(opacity).toBe(0);
+  await expect(page.locator(".enter")).toBeVisible();
 });

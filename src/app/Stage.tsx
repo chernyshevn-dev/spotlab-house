@@ -1,5 +1,6 @@
 "use client";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Dolly } from "../scene/dolly";
 import { flushSync } from "react-dom";
 import Image from "next/image";
 import assets from "../../content/assets.json";
@@ -20,6 +21,7 @@ import {
 } from "../scene/camera";
 
 const { tree } = windowsData;
+const stops = [...panes, tree];
 const { partners } = partnersData;
 const { ornaments } = treeData;
 
@@ -113,16 +115,21 @@ export default function Stage() {
   const [help, setHelp] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState<number | null>(null);
-  const visited = useRef(new Set<string>());
-  const [offer, setOffer] = useState(false);
+  const [dolly] = useState(() => new Dolly());
+  const [visited, setVisited] = useState(() => new Set<string>());
+  const [finished, setFinished] = useState(false);
+  const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
   async function go(to: Shot, assist = false) {
     if (locked.current) return;
     const steps = route(shot, to);
+    if (to.kind === "mid" && visited.size === stops.length && !finished)
+      steps.push({ kind: "night" });
     setHelp(assist);
     setFailed(false);
     if (!steps.length) return;
     locked.current = true;
+    dolly.stop();
     setBusy(true);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
@@ -140,16 +147,24 @@ export default function Stage() {
         ).finished;
       let current = shot;
       for (const step of steps) {
-        flushSync(() => setNext(step));
-        await transition(stage.current!, current, step, reduced);
+        if (current.kind === "wide" || step.kind === "wide") {
+          await dolly.move(stage.current!, step.kind === "mid", reduced);
+        } else {
+          flushSync(() => setNext(step));
+          await transition(stage.current!, current, step, reduced);
+        }
         flushSync(() => {
           setShot(step);
           setNext(null);
         });
         current = step;
       }
-      if (to.kind === "room") visited.current.add(to.pane.id);
-      if (to.kind === "tree" || visited.current.size >= 3) setOffer(true);
+      if (current.kind === "night") setFinished(true);
+      if (to.kind === "room" || to.kind === "tree") {
+        const updated = new Set(visited).add(to.kind === "room" ? to.pane.id : tree.id);
+        setVisited(updated);
+        if (updated.size === stops.length) warm(assets.final.image);
+      }
       setActive(null);
     } catch {
       setNext(null);
@@ -167,7 +182,8 @@ export default function Stage() {
       assets.tree.close,
       ...panes.map((p) => p.outside),
     ].forEach(warm);
-  }, []);
+    return () => dolly.stop();
+  }, [dolly]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && shot.kind !== "wide") void back();
@@ -179,11 +195,16 @@ export default function Stage() {
         void go(mid);
     };
     const wheel = (e: WheelEvent) => {
-      if (shot.kind === "wide" && e.deltaY > 10) void go(mid);
-      if (shot.kind === "mid" && e.deltaY < -10) void go(wide);
+      if (!approach || e.ctrlKey) return;
+      e.preventDefault();
+      if (locked.current || matchMedia("(pointer: coarse)").matches) return;
+      dolly.scrub(stage.current!, e, (arrived) => {
+        setShot(arrived ? mid : wide);
+        setHelp(false);
+      });
     };
     window.addEventListener("keydown", key);
-    window.addEventListener("wheel", wheel, { passive: true });
+    window.addEventListener("wheel", wheel, { passive: false });
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("wheel", wheel);
@@ -202,7 +223,7 @@ export default function Stage() {
     };
   }
   function controls(grid: boolean) {
-    return [...panes, tree].map((item) => {
+    return stops.map((item) => {
       const pane = panes.find((candidate) => candidate.id === item.id);
       const load = () => {
         if (pane) warm(pane.inside);
@@ -210,6 +231,7 @@ export default function Stage() {
       return (
         <button
           key={item.id}
+          data-visited={visited.has(item.id)}
           className={grid ? "choice" : "hotspot"}
           style={grid ? undefined : box(item.bbox)}
           aria-label={item.label}
@@ -233,9 +255,6 @@ export default function Stage() {
         <nav>
           <button onClick={() => go(mid)}>{site.nav.house}</button>
           <button onClick={() => go({ kind: "tree" })}>{site.nav.tree}</button>
-          <button onClick={() => go({ kind: "night" })}>
-            {site.nav.night}
-          </button>
           <button className="pill" onClick={() => go(mid, true)}>
             {site.cta.label}
           </button>
@@ -246,6 +265,7 @@ export default function Stage() {
         className="stage"
         aria-busy={busy}
         data-scene={shot.kind}
+        data-approach={approach}
         onTouchStart={(e) => {
           const panel = (e.target as Element).closest(".panel");
           touch.current = panel?.querySelector(".scroll")?.scrollTop
@@ -255,16 +275,16 @@ export default function Stage() {
         onTouchEnd={(e) => {
           if (touch.current === null) return;
           const dy = e.changedTouches[0].clientY - touch.current;
-          if (shot.kind === "wide" && Math.abs(dy) > 55) void go(mid);
+          if (shot.kind === "wide" && dy <= -40) void go(mid);
           else if (
-            dy > 65 &&
+            shot.kind !== "wide" && dy >= 40 &&
             !(e.target as Element).closest(".scroll")?.scrollTop
           )
             void back();
           touch.current = null;
         }}
       >
-        {[shot, ...(next ? [next] : [])].map((frame) => {
+        {(approach ? [wide, mid] : next ? [shot, next] : [shot]).map((frame) => {
           const show = frame === shot && !next;
           const style = image(source(frame));
           return (
@@ -320,7 +340,7 @@ export default function Stage() {
                     />
                   ))}
               </div>
-              {frame === shot && frame.kind === "wide" && (
+              {frame.kind === "wide" && (
                 <div className="overlay intro">
                   <div className="eyebrow">{site.hero.eyebrow}</div>
                   <h1>{site.hero.h1}</h1>
@@ -338,6 +358,12 @@ export default function Stage() {
                       {help ? site.house.help : site.house.hint}
                     </p>
                     <div className="grid">{controls(true)}</div>
+                  </div>
+                  <div className="progress" role="status">
+                    {stops.map(({ id }) => (
+                      <i key={id} data-visited={visited.has(id)} />
+                    ))}
+                    {visited.size} из {stops.length}
                   </div>
                   <button className="back" onClick={() => back()}>
                     {site.ui.start}
@@ -372,14 +398,6 @@ export default function Stage() {
                     )}
                   </div>
                   <div className="actions">
-                    {offer && (
-                      <button
-                        className="ending"
-                        onClick={() => go({ kind: "night" })}
-                      >
-                        {site.ui.final}
-                      </button>
-                    )}
                     <button onClick={() => back()}>{site.ui.back}</button>
                     {frame.kind === "room" && (
                       <button
