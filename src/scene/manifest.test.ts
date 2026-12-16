@@ -1,0 +1,34 @@
+import { expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { panes } from "./manifest";
+import assets from "../../content/assets.json";
+import team from "../../content/team.json";
+import tree from "../../content/tree.json";
+import funds from "../../content/funds.json";
+it("links each window to artwork and the correct room", () => {
+  expect(panes).toHaveLength(5);
+  for (const w of panes) {
+    expect(w.detail.id).toBe(w.room);
+    const { x, y, w: width, h } = w.bbox;
+    expect(x + width).toBeLessThanOrEqual(100);
+    expect(y + h).toBeLessThanOrEqual(100);
+  }
+  expect(panes.flatMap((w) => w.funds)).toEqual(funds.funds);
+});
+it("ships the referenced artwork", () => {
+  const paths = [
+    assets.facade.wide,
+    assets.facade.mid,
+    assets.tree.close,
+    assets.final.image,
+    assets.panelFrame,
+    assets.panelTexture,
+    ...Object.values(assets.logos),
+    team.group.photo,
+    ...team.people.map((p) => p.photo),
+    ...panes.flatMap((w) => [w.inside, w.outside]),
+  ];
+  for (const path of paths)
+    expect(existsSync("public/" + path), path).toBe(true);
+  expect(tree.ornaments).toHaveLength(11);
+});

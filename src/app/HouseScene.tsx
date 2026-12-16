@@ -1,20 +1,22 @@
 "use client";
 import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
   useState,
-  useReducer,
-  useMemo,
+  useRef,
+  useLayoutEffect,
+  useEffect,
   type CSSProperties,
-  type ReactNode,
 } from "react";
-import { site } from "../content/site";
-import { funds } from "../content/funds";
-import { video } from "../content/video";
-import type { Video } from "../content/types";
-import type { manifest } from "../scene/manifest";
-import { createEngine } from "../scene/engine";
+import Image from "next/image";
+import site from "../../content/site.json";
+import assets from "../../content/assets.json";
+import team from "../../content/team.json";
+import windowsData from "../../content/windows.json";
+const { tree } = windowsData;
+import partnersData from "../../content/partners.json";
+const { partners } = partnersData;
+import treeData from "../../content/tree.json";
+const { ornaments } = treeData;
+import { asset, image, panes, box, type Pane } from "../scene/manifest";
 import { FundLink } from "./FundLink";
 
 export function Header() {
@@ -25,277 +27,287 @@ export function Header() {
         if (e.key === "Escape") setOpen(false);
       }}
     >
-      <span className="brand">{site.brand.text}</span>
+      <a className="brand" href="#top" onClick={() => setOpen(false)}>
+        {site.brand}
+        <small>{site.title}</small>
+      </a>
       <button
         className="menu"
         aria-expanded={open}
         aria-controls="nav"
         onClick={() => setOpen(!open)}
       >
-        {site.menu.text} {open ? "×" : "☰"}
+        {site.ui.menu} {open ? "×" : "☰"}
       </button>
       <nav id="nav" className={open ? "expanded" : ""}>
-        {(["about", "funds", "team", "partners"] as const).map((key) => (
-          <a key={key} href={"#" + key} onClick={() => setOpen(false)}>
-            {site[key].text}
+        {[...site.nav, site.cta].map(({ label, href }) => (
+          <a key={label} href={href} onClick={() => setOpen(false)}>
+            {label}
           </a>
         ))}
       </nav>
     </header>
   );
 }
-function Snow() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function pause() {
-      ref.current?.classList.toggle("paused", document.hidden);
-    }
-    pause();
-    document.addEventListener("visibilitychange", pause);
-    return () => document.removeEventListener("visibilitychange", pause);
-  }, []);
+
+function Team() {
   return (
-    <div ref={ref} className="snow" aria-hidden>
-      {Array.from({ length: 54 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 37) % 100) + "%",
-            animationDuration: 6 + (i % 7) + "s",
-            animationDelay: -i * 1.7 + "s",
-            width: 2 + (i % 4),
-          }}
-        />
-      ))}
-    </div>
+    <>
+      <Image
+        className="group"
+        src={asset(team.group.photo)}
+        alt={team.group.alt}
+        width={1600}
+        height={1067}
+      />
+      <div className="people">
+        {team.people.map((person) => (
+          <figure key={person.photo}>
+            <Image src={asset(person.photo)} alt="" width={640} height={800} />
+            <figcaption>{person.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </>
   );
 }
-function Dialog({
-  close,
-  title,
-  children,
-  style,
-}: {
-  close: () => void;
-  title: string;
-  children: ReactNode;
-  style?: CSSProperties;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+
+type Visit = { pane: Pane; facade: DOMRect; opener: HTMLButtonElement };
+function Room({ visit, exit }: { visit: Visit; exit: () => void }) {
+  const { pane, facade, opener } = visit;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const [phase, setPhase] = useState<"zoom" | "outside" | "inside" | "return">(
+    "zoom",
+  );
+  const { detail, bbox } = pane;
   useLayoutEffect(() => {
-    const dialog = ref.current!;
+    const modal = dialog.current!;
     const y = window.scrollY;
     const body = document.body;
     const previous = body.style.cssText;
     body.style.cssText += ";position:fixed;inset:0 0 auto;top:" + -y + "px";
-    dialog.showModal();
+    modal.showModal();
+    back.current?.focus();
     return () => {
-      dialog.close();
+      modal.close();
       body.style.cssText = previous;
       window.scrollTo(0, y);
+      opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [opener]);
+
+  useEffect(() => {
+    if (phase === "inside") return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timeout = phase === "zoom" ? 500 : phase === "outside" ? 900 : 500;
+    const timer = setTimeout(
+      () => {
+        if (phase === "return") exit();
+        else setPhase(phase === "zoom" && !reduced ? "outside" : "inside");
+      },
+      reduced ? 100 : timeout,
+    );
+    return () => clearTimeout(timer);
+  }, [phase, exit]);
+  const close = () => setPhase("return");
+  const skip = () => {
+    back.current?.focus();
+    setPhase("inside");
+  };
+  const x = (facade.width * (bbox.x + bbox.w / 2)) / 100;
+  const y = (facade.height * (bbox.y + bbox.h / 2)) / 100;
+  const scale = Math.min(
+    innerWidth / ((facade.width * bbox.w) / 100),
+    innerHeight / ((facade.height * bbox.h) / 100),
+  );
+  const zoom = {
+    ...image(assets.facade.mid),
+    left: facade.left,
+    top: facade.top,
+    width: facade.width,
+    height: facade.height,
+    transformOrigin: x + "px " + y + "px",
+    "--target":
+      "translate(" +
+      (innerWidth / 2 - x - facade.left) +
+      "px," +
+      (innerHeight / 2 - y - facade.top) +
+      "px) scale(" +
+      scale +
+      ")",
+  } as CSSProperties;
   return (
     <dialog
-      ref={ref}
-      style={style}
+      ref={dialog}
+      className={phase}
       aria-modal="true"
-      aria-labelledby="room-title"
+      aria-label={detail.title}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
-      onKeyDown={(e) => {
-        if (e.key !== "Tab") return;
-        const items =
-          e.currentTarget.querySelectorAll<HTMLElement>("button,a,video");
-        const first = items[0],
-          last = items[items.length - 1];
-        if (document.activeElement === (e.shiftKey ? first : last)) {
-          e.preventDefault();
-          (e.shiftKey ? last : first).focus();
-        }
-      }}
     >
-      <button onClick={close}>{site.back.text}</button>
-      <h2 id="room-title">{title}</h2>
-      {children}
+      <div className="zoomArt" style={zoom} />
+      <div className="glass" style={image(pane.outside)} onClick={skip} />
+      <button className="back" ref={back} onClick={close}>
+        ← {site.ui.back}
+      </button>
+      {phase === "outside" && (
+        <button className="next pill" onClick={skip}>
+          {site.ui.next} →
+        </button>
+      )}
+      <div className="interior" inert={phase !== "inside"}>
+        <div
+          className="roomArt"
+          data-room={pane.id}
+          style={image(pane.inside)}
+        />
+        <div className="frame" style={image(assets.panelFrame)}>
+          <div
+            className="panel"
+            style={
+              {
+                "--paper": "url(" + asset(assets.panelTexture) + ")",
+              } as CSSProperties
+            }
+            tabIndex={0}
+          >
+            <h2>{detail.slogan}</h2>
+            {pane.funds.map((f) => (
+              <div key={f.id} className="charity">
+                <h3>
+                  {f.logo && (
+                    <Image
+                      src={asset(
+                        assets.logos[f.logo as keyof typeof assets.logos],
+                      )}
+                      width={54}
+                      height={54}
+                      alt=""
+                    />
+                  )}
+                  {f.name}
+                </h3>
+                <p>{f.about}</p>
+                <FundLink fund={f} room />
+              </div>
+            ))}
+            {detail.text?.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            {detail.signature && <strong>{detail.signature}</strong>}
+            {pane.id === "team" && <Team />}
+          </div>
+        </div>
+      </div>
     </dialog>
   );
 }
-type Scene = typeof manifest;
-function FacadeVideoButton({
-  position,
-  play,
-}: {
-  position: Scene["videoButton"];
-  play: () => void;
-}) {
-  return (
-    <button
-      className="play"
-      style={{ left: position.x + "%", top: position.y + "%" }}
-      onClick={play}
-    >
-      <span>▶</span>
-      {site.play.text}
-    </button>
-  );
-}
-function VideoDialog({ clip, close }: { clip: Video; close: () => void }) {
-  return (
-    <Dialog title={clip.title} close={close}>
-      <video controls poster={clip.poster}>
-        {clip.src.map((src) => (
-          <source key={src} src={src} />
-        ))}
-      </video>
-    </Dialog>
-  );
-}
-function layer(src: string) {
-  return { backgroundImage: "url(" + src + ")" };
-}
-export function HouseScene({ scene }: { scene: Scene }) {
-  const { windows, sky } = scene;
-  const engine = useMemo(
-    () =>
-      createEngine({
-        windowIds: windows.map((w) => w.id),
-        finaleIds: windows
-          .filter((w) => w.countsForFinale !== false)
-          .map((w) => w.id),
-        skySteps: sky.length,
-      }),
-    [windows, sky],
-  );
-  const [state, dispatch] = useReducer(engine.reduce, engine.initial);
+
+export function HouseScene() {
   const house = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const room = windows.find((w) => w.id === state.openRoom);
-  const final = state.phase === "finale" || state.finalePlayed;
-  useEffect(() => {
-    if (state.phase !== "finale") return;
-    const timer = setTimeout(
-      () => dispatch({ type: "FINALE_END" }),
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3000,
-    );
-    return () => clearTimeout(timer);
-  }, [state.phase]);
-  useEffect(() => {
-    if (!room && !state.videoOpen)
-      opener.current?.focus({ preventScroll: true });
-  }, [room, state.videoOpen]);
-  function start() {
-    house.current?.scrollIntoView({ block: "nearest" });
-    house.current
-      ?.querySelector<HTMLButtonElement>(".pane")
-      ?.focus({ preventScroll: true });
+  const [visit, setVisit] = useState<Visit | null>(null);
+  function enter(pane: Pane, opener: HTMLButtonElement) {
+    setVisit({ pane, facade: house.current!.getBoundingClientRect(), opener });
   }
   return (
-    <div className="hero">
-      <div className="copy">
-        <span className="badge">{site.eyebrow.text}</span>
-        <h1 aria-live="polite">{(final ? site.finale : site.title).text}</h1>
-        <p>{(final ? site.message : site.offer).text}</p>
-        <div className="actions">
-          <button className="start" onClick={start}>
-            {site.start.text}
-          </button>
-          <div className="counter" aria-live="polite">
-            {site.counter.text
-              .replace("{lit}", String(state.litCount))
-              .replace("{total}", String(state.total))}
-            <div>
-              {windows.map((w, i) => (
-                <i key={w.id} className={i < state.litCount ? "lit" : ""} />
-              ))}
-            </div>
-          </div>
-        </div>
+    <section id="help">
+      <div className="intro">
+        <h2>{site.house.title}</h2>
+        <p>{site.house.hint}</p>
       </div>
       <div
         className="house"
         ref={house}
-        style={
-          {
-            aspectRatio: scene.size.width + "/" + scene.size.height,
-            "--sky-step": state.skyStep,
-          } as CSSProperties
-        }
+        style={{
+          ...image(assets.facade.mid),
+          aspectRatio: assets.facade.width + "/" + assets.facade.height,
+        }}
       >
-        {sky.map((s, i) => (
-          <div
-            key={i}
-            className="sky"
-            style={{ background: s.background, "--index": i } as CSSProperties}
-          />
-        ))}
-        <div className="layer" style={layer(scene.facade.src)} />
-        <div className="layer" style={layer(scene.lights.src)} />
-        <div className="fir" style={layer(scene.tree.src)} />
-        {windows.map(({ id, bbox: b, label, off, on }) => (
+        {panes.map((w) => (
           <button
-            key={id}
-            className="pane"
-            aria-label={site.window.text.replace("{label}", label)}
-            aria-pressed={state.lit.includes(id)}
-            style={{
-              left: b.x + "%",
-              top: b.y + "%",
-              width: b.width + "%",
-              height: b.height + "%",
-              ...layer(off.src),
-            }}
-            onPointerEnter={() => dispatch({ type: "HOVER", id })}
-            onClick={(e) => {
-              opener.current = e.currentTarget;
-              dispatch({ type: "LIGHT", id });
-            }}
+            key={w.id}
+            className="window"
+            style={box(w.bbox)}
+            aria-label={w.label}
+            onClick={(e) => enter(w, e.currentTarget)}
           >
-            <i style={layer(on.src)} />
-            <span>{label}</span>
+            <span>{w.label}</span>
           </button>
         ))}
-        {video && (
-          <FacadeVideoButton
-            position={scene.videoButton}
-            play={() => {
-              opener.current = house.current?.querySelector(".play") ?? null;
-              dispatch({ type: "OPEN_VIDEO" });
-            }}
-          />
-        )}
-        <Snow />
-      </div>
-      {room && (
-        <Dialog
-          close={() => dispatch({ type: "CLOSE_ROOM" })}
-          title={room.label}
-          style={
-            {
-              "--desktop": "url(" + room.room.desktop + ")",
-              "--mobile": "url(" + room.room.mobile + ")",
-            } as CSSProperties
-          }
+        <a
+          className="tree"
+          style={box(tree.bbox)}
+          href="#partners"
+          aria-label={tree.label}
         >
-          {room.fundIds.map((id) => {
-            const fund = funds.find((f) => f.id === id)!;
+          <span>{tree.label}</span>
+        </a>
+      </div>
+      <div className="shortcuts">
+        {panes.map((w) => (
+          <button key={w.id} onClick={(e) => enter(w, e.currentTarget)}>
+            {w.label}
+          </button>
+        ))}
+        <a href="#partners">{tree.label}</a>
+      </div>
+      {visit && <Room visit={visit} exit={() => setVisit(null)} />}
+    </section>
+  );
+}
+
+export function Partners() {
+  const [lit, setLit] = useState<number | null>(null);
+  return (
+    <section id="partners">
+      <div className="fir" style={image(assets.tree.close)}>
+        {ornaments.map(({ x, y, d }, i) => (
+          <i
+            key={i}
+            className={i === lit ? "glow" : ""}
+            style={{ left: x + "%", top: y + "%", width: d + "%" }}
+          />
+        ))}
+      </div>
+      <div className="names">
+        <h2>{site.tree.slogan}</h2>
+        {site.tree.text.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <h3>{site.tree.listTitle}</h3>
+        <ul>
+          {partners.map(({ name, url }, i) => {
+            const light = () => setLit(i % ornaments.length);
+            const events = {
+              onPointerEnter: light,
+              onFocus: light,
+              onClick: light,
+              onBlur: () => setLit(null),
+              onPointerLeave: () => setLit(null),
+            };
             return (
-              <div key={id}>
-                <h3>{fund.name}</h3>
-                <FundLink fund={fund} />
-              </div>
+              <li key={name}>
+                {url ? (
+                  <a
+                    {...events}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {name}
+                  </a>
+                ) : (
+                  <button {...events}>{name}</button>
+                )}
+              </li>
             );
           })}
-        </Dialog>
-      )}
-      {video && state.videoOpen && (
-        <VideoDialog
-          clip={video}
-          close={() => dispatch({ type: "CLOSE_VIDEO" })}
-        />
-      )}
-    </div>
+        </ul>
+        <a href="#help">← {site.ui.back}</a>
+      </div>
+    </section>
   );
 }

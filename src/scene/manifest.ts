@@ -1,29 +1,29 @@
-import { windows } from "../content/windows.ts";
-function asset(name: string) {
-  return { src: "/scene/placeholder/" + name + ".svg", placeholder: true };
+import assets from "../../content/assets.json";
+import windowsData from "../../content/windows.json";
+const { windows } = windowsData;
+import fundsData from "../../content/funds.json";
+const { funds } = fundsData;
+import roomsData from "../../content/rooms.json";
+const { rooms } = roomsData;
+
+export function asset(path: string) {
+  return process.env.NEXT_PUBLIC_BASE_PATH + "/" + path;
 }
-export function createManifest(entries: typeof windows) {
+export function image(path: string) {
+  return { backgroundImage: "url(" + asset(path) + ")" };
+}
+export function box({ x, y, w, h }: (typeof windows)[number]["bbox"]) {
+  return { left: x + "%", top: y + "%", width: w + "%", height: h + "%" };
+}
+export const panes = windows.map((w) => {
+  const room = rooms.find((r) => r.id === w.room)!;
+  const key = w.room as keyof typeof assets.rooms;
   return {
-    size: { width: 1024, height: 640, placeholder: true },
-    videoButton: { x: 50, y: 72, placeholder: true },
-    facade: asset("house"),
-    lights: asset("lights"),
-    tree: asset("fir"),
-    sky: [
-      "#F1CDD3,#ffe4bb",
-      "#d5b6d2,#ffd4b1",
-      "#a499c3,#f1b6ab",
-      "#747fb1,#d29eb5",
-      "#4A5F9A,#948ab3",
-    ].map((colors) => ({
-      background: "linear-gradient(" + colors + ")",
-      placeholder: true,
-    })),
-    windows: entries.map((entry) => ({
-      ...entry,
-      off: asset("off"),
-      on: asset("on"),
-    })),
+    ...w,
+    detail: room,
+    inside: assets.rooms[key],
+    outside: assets.windowsClose[key],
+    funds: w.fundIds.map((id) => funds.find((f) => f.id === id)!),
   };
-}
-export const manifest = createManifest(windows);
+});
+export type Pane = (typeof panes)[number];

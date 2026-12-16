@@ -1,14 +1,20 @@
-import type { Fund } from "../content/types";
-import { site } from "../content/site";
-export function FundLink({ fund }: { fund: Fund }) {
+import site from "../../content/site.json";
+import type { Pane } from "../scene/manifest";
+export function FundLink({
+  fund,
+  room = false,
+}: {
+  fund: Pane["funds"][number];
+  room?: boolean;
+}) {
   return (
     <a
-      className="external"
+      className={room ? "pill" : "external"}
       href={fund.url}
       target="_blank"
       rel="noopener noreferrer"
     >
-      {site[fund.urlKind].text}
+      {room ? site.ui.help : site.ui.web}
     </a>
   );
 }

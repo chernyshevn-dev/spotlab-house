@@ -1,63 +1,67 @@
 import { test, expect } from "@playwright/test";
-import { windows } from "../src/content/windows";
-import { funds } from "../src/content/funds";
-test("three windows", async ({ page }) => {
-  await page.goto("http://127.0.0.1:4174/e2e/three.html");
-  await expect(page.getByText("0 из 3 окон горят")).toBeVisible();
-});
-test("house", async ({ page, browserName, viewport }) => {
+import data from "../content/windows.json" with { type: "json" };
+import site from "../content/site.json" with { type: "json" };
+test("house, rooms and partners on Pages", async ({
+  page,
+  browserName,
+  viewport,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (["warning", "error"].includes(m.type())) errors.push(m.text());
   });
-  await page.goto("/");
+  page.on("response", (response) => {
+    if (response.status() >= 400) errors.push(response.url());
+  });
+  await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
-  const panes = page.locator(".pane");
-  const dialog = page.getByRole("dialog");
   const shot = async (name: string) => {
     if (process.env.SHOTS && browserName === "chromium") {
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(500);
       await page.screenshot({
         path: "docs/screens/" + viewport?.width + "-" + name + ".png",
       });
     }
   };
-  await expect(
-    page.getByText("0 из " + windows.length + " окон горят"),
-  ).toBeInViewport();
-  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-  await expect(page.locator(".play")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /поддержать|пожертвовать/i }),
-  ).toHaveCount(0);
-  await expect(page.locator(".external")).toHaveCount(funds.length);
+  await expect(page.locator("h1")).toHaveText(site.hero.h1);
+  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.locator("#funds a[target=_blank]")).toHaveCount(5);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBeTruthy();
   await shot("start");
-  await page.getByRole("button", { name: /Зажечь окна/ }).click();
-  await expect(panes.first()).toBeFocused();
-  for (let i = 0; i < windows.length; i++) {
-    const pane = panes.nth(i);
+  await page.locator(".paper a").click();
+  await page.waitForTimeout(850);
+  await shot("house");
+  const dialog = page.getByRole("dialog");
+  for (const [i, w] of data.windows.entries()) {
+    const pane = page.locator(".window").nth(i);
     await pane.click();
-    await expect(dialog).toBeVisible();
-    await expect(dialog.locator(":focus")).toHaveCount(1);
-    for (const link of await page.locator(".external").all()) {
-      await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-      await expect(link).toHaveAttribute("href", /^https:\/\//);
+    await expect(dialog).toHaveClass("outside");
+    if (i !== 0) await dialog.locator(".next").click();
+    await expect(dialog).toHaveClass("inside");
+    await expect(dialog.locator(".charity a")).toHaveCount(w.fundIds.length);
+    if (w.id === "kids") await shot("room");
+    if (w.id === "team") {
+      await expect(dialog.locator("figure")).toHaveCount(5);
+      await shot("team");
     }
-    if (i === 0) {
-      await shot("room");
-      await page.keyboard.press("Escape");
-    } else await dialog.getByRole("button", { name: /К дому/ }).click();
+    if (i % 2) await dialog.locator(".back").click();
+    else await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
     await expect(pane).toBeFocused();
-    await expect(pane).toHaveAttribute("aria-pressed", "true");
-    if (i === 1) await shot("two");
   }
-  await expect(page.locator("h1")).toHaveText("С Новым годом!");
+  await page.locator(".tree").click();
+  await page.waitForTimeout(900);
+  await expect(page.locator(".fir i")).toHaveCount(11);
+  await page.locator(".names li button").first().hover();
+  await expect(page.locator(".fir i").first()).toHaveClass("glow");
+  await shot("partners");
+  await page.locator(".night").evaluate((el) => el.scrollIntoView());
+  await page.waitForTimeout(900);
+  await shot("final");
   expect(errors).toEqual([]);
 });

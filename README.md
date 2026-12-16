@@ -1,26 +1,20 @@
-# Дом добрых дел SpotLab
+# Дом, в котором есть место добру
 
-Новогодняя страница для партнёров SPOT LAB. Next.js App Router собирает статический сайт без серверного API.
+Новогодняя страница SPOT LAB на Next.js App Router. Статический экспорт для https://chernyshevn-dev.github.io/spotlab-house/.
 
-## Запуск
+## Локальный запуск
 
-Нужны Node.js 26.15.0 LTS и npm. С nvm выполните `nvm use`, затем `npm ci` и `npm run dev`. Страница откроется на http://localhost:3000.
+Node.js 26.15.0 LTS и npm. Выполните `nvm use`, `npm ci`, `npm run dev` и откройте http://localhost:3000/spotlab-house/.
 
-## Сборка
+## Сборка и публикация
 
-`npm ci && npm run build` создаёт каталог `out/`. Для локального просмотра выполните `npx serve out`. По умолчанию robots.txt и метатег запрещают индексацию. Включить её можно только при сборке с `NEXT_PUBLIC_INDEXABLE=1`.
+`npm ci && npm run build` создаёт каталог `out/`. Для локальной проверки выполните `npx vite preview --outDir out --base /spotlab-house/`. Весь сайт, включая JS, CSS и картинки, использует префикс `/spotlab-house/`. Индексация выключена по умолчанию.
 
-`npm run build:release` дополнительно проверяет данные, манифест и файлы экспорта. Пока остаются черновики, команда завершится с ошибкой и перечислит их.
+Workflow Pages собирает и публикует один и тот же сайт при push в `feat/house-62` и `main`. Обе ветки должны быть разрешены в окружении github-pages. Доступен и ручной запуск из Actions.
 
-## Проверки
+## Данные и тесты
+
+В `content/` лежат тексты, ссылки, данные команды, координаты окон и шаров в процентах. Пути из assets.json и team.json заданы относительно public/. Перед финальным выпуском замените пример списка в partners.json. Команда `npm run build:release` дополнительно проверяет черновые данные и вывод в out/.
 
 - `npm run lint && npm run typecheck && npm test`
-- После сборки выполните `npx playwright install chromium webkit`, затем `npm run test:e2e`. Playwright запускает статический сайт на порту 4173 и отдельный пример с тремя окнами на 4174. Для системного Chromium задайте `CHROMIUM_PATH`. Чтобы обновить снимки Chromium в docs/screens, задайте `SHOTS=1`.
-
-## Контент
-
-Тексты, фонды, команда, партнёры, видео и окна находятся в `src/content/`. Связь между окнами и фондами задают идентификаторы. При отсутствии данных оставьте `help` и `video` равными `null`. Размеры и слои сцены собраны в `src/scene/manifest.ts`, координаты заданы в процентах. Токены оформления находятся в `src/styles/tokens.css`.
-
-## Хостинг, позже
-
-Хостинг будет на Amvera, деплой только после решения Ника.
+- После сборки выполните `npx playwright install chromium webkit` и `npm run test:e2e`. Тесты запускают статическое превью на порту 4176. Для системного Chromium задайте CHROMIUM_PATH. Для обновления снимков в docs/screens задайте SHOTS=1.

@@ -5,10 +5,9 @@
     "mid": "assets/facade/mid-day.webp",
     "width": 1440,
     "height": 900,
-    "source": "wide: студия v13-1a (5:4), скоро v13b 16:10; mid: v12-1b -green",
     "wideSize": {
-      "width": 1250,
-      "height": 1024
+      "width": 2400,
+      "height": 1500
     },
     "wideFocus": {
       "objectPosition": "55% 50%",
@@ -29,9 +28,8 @@
     "source": "студия v11-1g-v3"
   },
   "final": {
-    "image": "assets/facade/mid-day.webp",
-    "nightGrade": true,
-    "placeholder": true
+    "image": "assets/final/night.webp",
+    "nightGrade": false
   },
   "logos": {
     "nv-fond": "assets/logos/nv-fond.webp",
@@ -44,5 +42,6 @@
     "animals": "assets/windows/animals.webp",
     "team": "assets/windows/team.webp",
     "source": "студия v11-1v, скоро v12"
-  }
+  },
+  "panelFrame": "assets/ui/panel-frame.webp"
 }

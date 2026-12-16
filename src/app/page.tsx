@@ -1,79 +1,60 @@
-import { site } from "../content/site";
-import { funds } from "../content/funds";
-import { partners } from "../content/partners";
-import { team } from "../content/team";
-import { manifest } from "../scene/manifest";
+import site from "../../content/site.json";
+import assets from "../../content/assets.json";
+import { panes, image } from "../scene/manifest";
 import { FundLink } from "./FundLink";
-import { Header, HouseScene } from "./HouseScene";
+import { Header, HouseScene, Partners } from "./HouseScene";
 export default function Page() {
+  const { hero, final } = site;
+  const { wide, wideSize, wideFocus } = assets.facade;
   return (
     <>
       <Header />
-      <main>
-        <HouseScene scene={manifest} />
-        <section id="about">
-          <h2>{site.about.text}</h2>
-          <div>
-            <p>{site.intro.text}</p>
-            <p>{site.thanks.text}</p>
-          </div>
-        </section>
-        <section id="funds">
-          <h2>{site.funds.text}</h2>
-          {Array.from(new Set(funds.map((f) => f.group))).map((group) => (
-            <div key={group} className="group">
-              <h3>{site[group].text}</h3>
-              {funds
-                .filter((f) => f.group === group)
-                .map((f) => (
-                  <article key={f.id}>
-                    <h4>{f.name}</h4>
-                    <p>{f.about}</p>
-                    {f.help && (
-                      <div>
-                        <strong>{site.funds.text}</strong>
-                        {f.help.items.map((item) => (
-                          <p key={item.label}>
-                            {item.value} {item.label} {item.note}
-                          </p>
-                        ))}
-                        <small>
-                          {f.help.source} {f.help.asOf}
-                        </small>
-                      </div>
-                    )}
-                    <FundLink fund={f} />
-                  </article>
-                ))}
-            </div>
-          ))}
-        </section>
-        <section id="team">
-          <h2>{site.team.text}</h2>
-          <div>
-            <p>{team.greeting.text}</p>
-            <strong>{team.signature}</strong>
-          </div>
-        </section>
-        <section id="partners">
-          <h2>{site.partners.text}</h2>
+      <main id="top">
+        <section className="hero">
           <div
-            className="partnerTree"
-            style={{ backgroundImage: "url(" + manifest.tree.src + ")" }}
+            className="wide"
+            style={{
+              ...image(wide),
+              aspectRatio: wideSize.width + "/" + wideSize.height,
+              backgroundPosition: wideFocus.objectPosition,
+            }}
           />
-          <ul>
-            {partners.map((p) => (
-              <li key={p.id}>{p.name}</li>
+          <div className="paper">
+            <div className="badge">{hero.eyebrow}</div>
+            <h1>{hero.h1}</h1>
+            {hero.lead.map((line) => (
+              <p key={line}>{line}</p>
             ))}
-          </ul>
+            <a className="pill" href="#help">
+              {hero.button} ↓
+            </a>
+          </div>
         </section>
-        <section className="end">
-          <h2>{site.finale.text}</h2>
-          <p>{site.message.text}</p>
+        <HouseScene />
+        <section id="funds">
+          <h2>{site.ui.funds}</h2>
+          {panes
+            .flatMap((w) => w.funds)
+            .map((f) => (
+              <article key={f.id}>
+                <h3>{f.name}</h3>
+                <p>{f.about}</p>
+                <FundLink fund={f} />
+              </article>
+            ))}
+        </section>
+        <Partners />
+        <section className="night" style={image(assets.final.image)}>
+          <div>
+            <h2>{final.title}</h2>
+            <p>{final.text}</p>
+            <strong>{final.closing}</strong>
+          </div>
         </section>
       </main>
       <footer>
-        {site.footer.text} {site.legal.text}
+        {site.footer}
+        <a href="#top">{site.ui.top} ↑</a>
       </footer>
     </>
   );

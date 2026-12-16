@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { manifest } from "../src/scene/manifest.ts";
+
 const flags = new Map([
   ["placeholder", true],
   ["draft", true],
@@ -18,20 +18,20 @@ function inspect(value, path) {
     inspect(item, path + "." + key);
   }
 }
-inspect(manifest, "manifest");
-for (const file of readdirSync("src/content").filter((f) =>
-  f.endsWith(".ts"),
+for (const file of readdirSync("content").filter((name) =>
+  name.endsWith(".json"),
 )) {
-  inspect(await import("../src/content/" + file), file);
+  inspect(JSON.parse(readFileSync("content/" + file, "utf8")), file);
 }
 for (const file of readdirSync("out", {
   recursive: true,
   withFileTypes: true,
 })) {
-  if (!file.isFile()) continue;
+  if (!file.isFile() || !/\.(html|txt|js|css|json|svg)$/.test(file.name))
+    continue;
   const path = file.parentPath + "/" + file.name;
   const matches = readFileSync(path, "utf8").match(
-    /—|lorem|TODO|заглуш|\[сумма\]|Партнёр 0|console\.log/gi,
+    /—|lorem|TODO|заглуш|\[сумма\]|Партнёр \d+|console\.log/gi,
   );
   if (matches) fail(path + ": " + [...new Set(matches)].join(", "));
 }
