@@ -29,19 +29,34 @@ import {
 const { midInWide, wideFocus } = assets.facade;
 const { treeBox } = assets.tree;
 const treeCamera = {
+  "--vertical-aspect": assets.panels.verticalAspect,
+  "--wide-aspect": assets.panels.wideAspect,
   "--tree-width": treeBox.w / 100,
   "--tree-height": treeBox.h / 100,
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
   "--center-y": treeBox.y + treeBox.h / 2 + "%",
 } as CSSProperties;
 
-const { vertical, wide: horizontal, slice } = assets.panels;
-const cuts = [slice.top, slice.right, slice.bottom, slice.left];
+const {
+  vertical,
+  wide: horizontal,
+  verticalAspect,
+  wideAspect,
+  inset,
+  verticalBottom,
+  wideTop,
+} = assets.panels;
 const paper = {
   "--vertical": image(vertical).backgroundImage,
   "--wide": image(horizontal).backgroundImage,
-  "--cuts": cuts.join(" "),
-  "--edges": cuts.map((n) => n + "px").join(" "),
+  "--vertical-aspect": verticalAspect,
+  "--wide-aspect": wideAspect,
+  "--vertical-inset": [inset.top, inset.right, verticalBottom, inset.left]
+    .map((n) => n + "%")
+    .join(" "),
+  "--wide-inset": [wideTop, inset.right, inset.bottom, inset.left]
+    .map((n) => n + "%")
+    .join(" "),
 } as CSSProperties;
 
 function Panel({
@@ -57,26 +72,10 @@ function Panel({
   role?: string;
   "data-open"?: boolean;
 }) {
-  const ref = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const node = ref.current!;
-    const observer = new ResizeObserver(([entry]) => {
-      const { inlineSize, blockSize } = entry.borderBoxSize[0];
-      node.dataset.wide = String(inlineSize > 1.1 * blockSize);
-    });
-    observer.observe(node, { box: "border-box" });
-    return () => observer.disconnect();
-  }, []);
+  const Content = Tag === "p" ? "span" : "div";
   return (
-    <Tag
-      {...props}
-      ref={(node) => {
-        ref.current = node;
-      }}
-      className={"paper " + className}
-      style={paper}
-    >
-      {children}
+    <Tag {...props} className={"paper " + className} style={paper}>
+      <Content className="paper-content">{children}</Content>
     </Tag>
   );
 }
@@ -303,6 +302,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     };
     const wheel = (e: WheelEvent) => {
       if (!approach || e.ctrlKey) return;
+      const content = (e.target as Element).closest?.(".paper-content");
+      if (content && content.scrollHeight > content.clientHeight) return;
       e.preventDefault();
       if (locked.current || matchMedia("(pointer: coarse)").matches) return;
       dolly.scrub(stage.current!, e, (arrived) => {
@@ -429,10 +430,13 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         data-approach={approach}
         style={facadeStyle}
         onTouchStart={(e) => {
-          const panel = (e.target as Element).closest(".panel");
-          touch.current = panel?.querySelector(".scroll")?.scrollTop
-            ? null
-            : e.touches[0].clientY;
+          const target = e.target as Element;
+          const content = target.closest(".paper-content");
+          touch.current =
+            target.closest(".scroll")?.scrollTop ||
+            (content && content.scrollHeight > content.clientHeight)
+              ? null
+              : e.touches[0].clientY;
         }}
         onTouchEnd={(e) => {
           if (touch.current === null) return;

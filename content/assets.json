@@ -29,13 +29,17 @@
     "team": "assets/rooms/team.webp"
   },
   "panels": {
-    "vertical": "assets/ui/panel-paper.webp",
-    "wide": "assets/ui/panel-paper.webp",
-    "slice": { "top": 60, "right": 40, "bottom": 40, "left": 40 }
+    "vertical": "assets/v13/ui/panel-grass.webp",
+    "wide": "assets/v13/ui/panel-grass-wide.webp",
+    "verticalAspect": "928 / 1348",
+    "wideAspect": "2 / 1",
+    "inset": { "top": 12, "right": 10, "bottom": 14, "left": 10 },
+    "verticalBottom": 18,
+    "wideTop": 14
   },
   "tree": {
-    "close": "assets/tree/tree-close.webp",
-    "treeBox": { "x": 16, "y": 0, "w": 68, "h": 100 }
+    "close": "assets/v13/tree/tree-close.webp",
+    "treeBox": { "x": 43.8, "y": 2, "w": 52, "h": 96.5 }
   },
   "final": {
     "image": "assets/final/night.webp",

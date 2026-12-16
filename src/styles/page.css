@@ -228,7 +228,7 @@ body:has(.stage[aria-busy="true"]) nav {
 
 .tree {
   --panel-left: 2vw;
-  --panel-width: 38vw;
+  --panel-width: calc(var(--zone-height) * var(--vertical-aspect));
   --zone-left: calc(var(--panel-left) + var(--panel-width) + 2vw);
   --zone-top: calc(var(--bar) + 2dvh);
   --zone-bottom: 3dvh;
@@ -272,25 +272,39 @@ body:has(.stage[aria-busy="true"]) nav {
   outline-offset: -6px;
 }
 .paper {
-  --paper: var(--vertical);
-  border-image: var(--paper) var(--cuts) fill / var(--edges) stretch;
+  --art: var(--vertical);
+  --aspect: var(--vertical-aspect);
+  --inset: var(--vertical-inset);
+  aspect-ratio: var(--aspect);
+  background: var(--art) center / 100% 100% no-repeat;
 }
-.paper[data-wide="true"] {
-  --paper: var(--wide);
+.paper-content {
+  position: absolute;
+  inset: var(--inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 @media (aspect-ratio > 6/5) and (width > 700px) {
   nav.paper {
-    border-image: none;
+    background: none;
+    aspect-ratio: auto;
   }
+  nav .paper-content {
+    display: contents;
+  }
+}
+.overlay,
+[role="alert"] {
+  --art: var(--wide);
+  --aspect: var(--wide-aspect);
+  --inset: var(--wide-inset);
+  width: min(clamp(520px, 42vw, 640px), 100vw);
 }
 .overlay {
   position: absolute;
   bottom: 6dvh;
   left: 4vw;
-  width: clamp(320px, 27vw, 400px);
-  padding: 48px 30px 28px;
-  max-height: calc(94dvh - var(--bar));
-  overflow: auto;
 }
 .overlay small {
   margin: 10px 0 0;
@@ -434,9 +448,6 @@ body:has(.stage[aria-busy="true"]) nav {
   translate: -50% 0;
   text-align: center;
 }
-[role="alert"] {
-  padding: 38px 24px 18px;
-}
 .picker p {
   margin: 0;
 }
@@ -476,9 +487,11 @@ body:has(.stage[aria-busy="true"]) nav {
     0 0 12px 4px #fff2a1,
     0 0 36px 12px #ffad43ab;
 }
-.panel {
+.panel .paper-content {
   display: flex;
   flex-direction: column;
+}
+.panel {
   position: absolute;
   left: 4vw;
   top: calc(50% + var(--bar) / 2);
@@ -486,29 +499,19 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 .room .panel {
   width: min(
-    clamp(320px, 26vw, 400px),
-    calc((100dvh - var(--bar)) * 928 / 1348)
+    clamp(320px, 27vw, 420px),
+    calc((100dvh - var(--bar)) * var(--vertical-aspect))
   );
-  aspect-ratio: 928/1348;
 }
 .room[data-side="right"] .panel {
   left: auto;
   right: 4vw;
 }
-.room .scroll {
-  margin: 23% 11% 0;
-}
-.room .eyebrow {
-  padding-right: 24%;
-}
-.room .actions {
-  margin: 0 11% 13%;
-}
 .tree .panel {
   width: var(--panel-width);
   left: var(--panel-left);
-  height: calc(94dvh - var(--bar));
-  padding: 5dvh 2.5vw 3dvh;
+  top: var(--zone-top);
+  translate: none;
 }
 .scroll {
   overflow: auto;
@@ -606,10 +609,13 @@ article + article {
     position: absolute;
     right: 3vw;
     top: 100%;
-    padding: 30px 24px 12px;
+    width: 220px;
     gap: 0;
   }
   nav[data-open="true"] {
+    display: grid;
+  }
+  nav .paper-content {
     display: grid;
   }
   nav button {
@@ -651,11 +657,10 @@ article + article {
     height: 50dvh;
   }
   .tree {
-    --sheet: 48dvh;
+    --sheet: calc(100vw / (var(--wide-aspect)));
     --zone-left: 0px;
     --zone-bottom: calc(var(--sheet) + 2vw);
   }
-  .overlay,
   .picker {
     left: 5vw;
     width: 90vw;
@@ -664,14 +669,6 @@ article + article {
     top: calc(var(--bar) + var(--scene) + 2dvh);
     max-height: calc(96dvh - var(--bar) - var(--scene));
     overflow: auto;
-  }
-  .overlay {
-    padding: 34px 22px 22px;
-  }
-  .thanks {
-    top: auto;
-    bottom: 3dvh;
-    max-height: 52dvh;
   }
   .hotspot span {
     display: none;
@@ -697,27 +694,21 @@ article + article {
   .back {
     bottom: 3dvh;
   }
+  .overlay,
   .room[data-side] .panel,
   .tree .panel {
+    --art: var(--wide);
+    --aspect: var(--wide-aspect);
+    --inset: var(--wide-inset);
     inset: auto 0 0;
     translate: none;
     width: 100%;
-    height: 54dvh;
-    max-height: 54dvh;
-    background-image: none;
-    aspect-ratio: auto;
-    padding: 32px 5vw max(10px, env(safe-area-inset-bottom));
   }
-  .tree .panel {
-    height: var(--sheet);
-    max-height: var(--sheet);
+  .panel .paper-content {
+    display: block;
   }
-  .room .scroll,
-  .room .actions {
-    margin: 0;
-  }
-  .room .eyebrow {
-    padding: 0;
+  .panel .scroll {
+    overflow: visible;
   }
   .partners button {
     min-height: 44px;

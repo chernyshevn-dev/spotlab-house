@@ -28,14 +28,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     [0, 48],
     [0, 60],
   ];
-  const checkPanel = async (selector: string) => {
+  const checkPanel = async (selector: string, wide: boolean) => {
     const panel = page.locator(selector);
     const rect = (await panel.boundingBox())!;
-    const wide = rect.width > rect.height * 1.1;
-    await expect(panel).toHaveAttribute("data-wide", String(wide));
     const path = wide ? assets.panels.wide : assets.panels.vertical;
-    await expect(panel).toHaveCSS("border-image-source", new RegExp(path));
-    await expect(panel).toHaveCSS("background-image", "none");
+    expect(rect.height).toBeCloseTo(rect.width * (wide ? 0.5 : 1348 / 928), 0);
+    await expect(panel).toHaveCSS("background-image", new RegExp(path));
+    await expect(panel).toHaveCSS("background-size", "100% 100%");
+    await expect(panel).toHaveCSS("border-image-source", "none");
+    if (mobile && wide) {
+      expect(rect.width).toBe(viewport!.width);
+      expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
+    }
     return rect;
   };
   let index = 0;
@@ -69,13 +73,17 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       );
     if (name === "wide" && mobile) {
       await page.locator(".menu").click();
-      await checkPanel("nav");
+      await checkPanel("nav", false);
       await page.locator(".menu").click();
     }
-    if (name !== "mid") await checkPanel("." + name + " :is(.panel,.overlay)");
+    if (name !== "mid")
+      await checkPanel(
+        "." + name + " :is(.panel,.overlay)",
+        mobile || name === "wide" || name === "night",
+      );
     if (name === "room" && !mobile) {
       const rect = (await page.locator(".room .panel").boundingBox())!;
-      expect(rect.height).toBeCloseTo((rect.width * 1348) / 928, 0);
+      expect(rect.width).toBeCloseTo(viewport!.width * 0.27, 0);
       const world = (await page.locator(".room .world").boundingBox())!;
       const [start, end] = zones[index];
       const room = rooms.rooms[index++];
@@ -105,7 +113,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       expect((left + right) / 2).toBeCloseTo((start + width) / 2, 0);
       expect((top + bottom) / 2).toBeCloseTo((upper + lower) / 2, 0);
       expect(Math.min(left - start, top - upper)).toBeCloseTo(0, 0);
-      if (mobile) expect(panel.height).toBeLessThanOrEqual(height * 0.48 + 0.1);
+      if (!mobile) {
+        expect(panel.y).toBeCloseTo(upper, 0);
+        expect(panel.height).toBeCloseTo(lower - upper, 0);
+      }
     }
     expect(
       await page.evaluate(() => [
