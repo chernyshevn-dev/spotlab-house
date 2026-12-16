@@ -39,3 +39,10 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+      - name: Verify published page and facade
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/" -o "$RUNNER_TEMP/house.html"
+          grep -q '/spotlab-house/_next/' "$RUNNER_TEMP/house.html"
+          curl -fsSL --retry 5 --retry-all-errors "${SITE%/}/assets/facade/wide-day.webp" -o /dev/null
