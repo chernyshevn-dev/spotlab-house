@@ -1,8 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { existsSync } from "node:fs";
 import rooms from "../content/rooms.json" with { type: "json" };
 import assets from "../content/assets.json" with { type: "json" };
 import site from "../content/site.json" with { type: "json" };
+
+async function openScene(page: Page) {
+  // Stage starts this preload when it installs the keyboard and wheel handlers.
+  const ready = page.waitForResponse("**/" + assets.tree.close);
+  await page.goto("./");
+  await ready;
+}
 
 test("one fixed scene on Pages", async ({ page, viewport }) => {
   const errors: string[] = [];
@@ -13,7 +20,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.url());
   });
-  await page.goto("./");
+  await openScene(page);
   await page.evaluate(() => document.fonts.ready);
   const header = () =>
     page
@@ -36,6 +43,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       expect(rect.height).toBeGreaterThanOrEqual(viewport!.height / 2);
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
+      await expect(panel).toHaveCSS("overflow", "hidden");
+      expect(await panel.evaluate((el) =>
+        parseFloat(getComputedStyle(el, "::after").top),
+      )).toBeGreaterThanOrEqual(0);
       const scroll = panel.locator(".scroll");
       await expect(scroll).toHaveJSProperty("scrollTop", 0);
       const area = (await scroll.boundingBox())!;
@@ -94,6 +105,15 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
               ? site.nav.team
               : site.nav.house,
       );
+    if (name === "wide") {
+      await expect(page.locator(".intro small")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".intro small")).toHaveJSProperty(
+        "innerText",
+        mobile ? site.hero.swipe : site.hero.gesture,
+      );
+    }
+    if (name === "wide" || name === "night")
+      await expect(page.locator(".overlay button")).toBeInViewport({ ratio: 1 });
     if (name === "wide" && mobile) {
       await page.locator(".menu").click();
       await checkPanel("nav", false);
@@ -131,7 +151,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const top = world.y + (world.height * y) / 100;
       const right = left + (world.width * w) / 100;
       const bottom = top + (world.height * h) / 100;
-      const start = mobile ? 0 : panel.x + panel.width + width * 0.02;
+      const start = mobile ? 0 : panel.x + panel.width;
       const upper = bar.y + bar.height + height * 0.02;
       const lower = mobile ? panel.y : height * 0.97;
       expect(left).toBeGreaterThanOrEqual(start - 0.1);
@@ -149,8 +169,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           );
         }
       } else {
-        expect(left).toBeCloseTo(start, 0);
-        expect(panel.x).toBeCloseTo(width * 0.02, 0);
+        const gap = await page.locator(".tree").evaluate((frame) =>
+          frame.querySelector(".tree-box")!.getBoundingClientRect().left -
+          frame.querySelector(".panel")!.getBoundingClientRect().right,
+        );
+        expect(gap).toBeCloseTo(left - start, 0);
+        expect(gap).toBeGreaterThanOrEqual(0);
+        expect(gap).toBeLessThanOrEqual(48);
+        if (process.env.SHOTS) console.log(width, "tree gap", gap);
+        const partners = page.locator(".partners button");
+        await expect(partners).toHaveCount(18);
+        for (const partner of await partners.all())
+          await expect(partner).toBeInViewport({ ratio: 1 });
       }
       expect((top + bottom) / 2).toBeCloseTo((upper + lower) / 2, 0);
       expect(Math.min(left - start, top - upper)).toBeCloseTo(0, 0);
@@ -176,10 +206,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     if (name === "room") {
       const logo = page.locator("article .logo");
       if (await logo.count()) {
-        await expect(logo).toHaveCSS("object-fit", "contain");
+        await expect(logo.locator("img")).toHaveCSS("object-fit", "contain");
+        await expect(logo.locator("img")).toHaveCSS("filter", /brightness\(0\)/);
         await expect(logo).toHaveCSS(
           "background-color",
-          "rgba(244, 242, 234, 0.88)",
+          "rgb(241, 238, 228)",
         );
         if (process.env.SHOTS) {
           await logo.scrollIntoViewIfNeeded();
@@ -276,7 +307,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
 
 test("reduced motion, navigation and remaining rooms", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("./");
+  await openScene(page);
   await page.keyboard.press("Enter");
   await expect(page.locator(".hotspot").first()).toBeVisible();
   await page.locator(".back").click();
@@ -312,7 +343,7 @@ test("reduced motion, navigation and remaining rooms", async ({ page }) => {
 });
 
 test("reversible approach", async ({ page, viewport }) => {
-  await page.goto("./");
+  await openScene(page);
   await page.evaluate(() => document.fonts.ready);
   const mid = page.locator(".mid");
   const opacity = () =>

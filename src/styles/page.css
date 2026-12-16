@@ -227,28 +227,39 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 
 .tree {
-  --panel-left: 2vw;
-  --panel-width: calc(var(--zone-height) * var(--vertical-aspect));
-  --zone-left: calc(var(--panel-left) + var(--panel-width) + 2vw);
   --zone-top: calc(var(--bar) + 2dvh);
   --zone-bottom: 3dvh;
-  --zone-width: calc(100vw - var(--zone-left));
   --zone-height: calc(100dvh - var(--zone-top) - var(--zone-bottom));
-}
-.tree .backdrop {
-  display: block;
-  filter: blur(24px) brightness(0.7);
-}
-.tree .world {
-  /* Fit the tree bounds, keeping the full 1440 × 900 coordinate system. */
-  width: min(
+  /* The grass artwork already has a transparent right margin. */
+  --gap: 2px;
+  --panel-width: min(42vw, var(--zone-height) * var(--vertical-aspect));
+  --zone-width: calc(96vw - var(--panel-width) - var(--gap));
+  /* Keep the image, ornament coordinates and treeBox on the same scale. */
+  --world-width: min(
     var(--zone-width) / var(--tree-width),
     var(--zone-height) * 1.6 / var(--tree-height)
   );
-  /* Keep the tree near the panel even on wide screens. */
-  left: var(--zone-left);
+  --world-left: calc(
+    (100vw + var(--panel-width) + var(--gap) - var(--world-width) * var(--tree-width)) / 2
+    - var(--world-width) * var(--tree-left)
+  );
+  --tree-x: calc(var(--world-left) + var(--world-width) * var(--tree-left));
+}
+.tree .backdrop {
+  display: block;
+  background-position: var(--center-x) var(--center-y);
+  filter: blur(24px);
+}
+.tree .world {
+  width: var(--world-width);
+  left: var(--world-left);
   top: calc(var(--zone-top) + var(--zone-height) / 2);
-  translate: calc(-1 * var(--tree-left)) calc(-1 * var(--center-y));
+  translate: 0 calc(-1 * var(--center-y));
+  /* Blend the source's side seams into the full-bleed backdrop. */
+  mask-image:
+    linear-gradient(to right, transparent 3.2%, black 9%, black 95.8%, transparent 97%),
+    linear-gradient(transparent, black 2%, black 98.5%, transparent);
+  mask-composite: intersect;
 }
 .tree-box {
   position: absolute;
@@ -310,8 +321,37 @@ body:has(.stage[aria-busy="true"]) nav {
 .overlay small {
   margin: 10px 0 0;
 }
+.swipe {
+  display: none;
+}
+@media (max-width: 768px), (pointer: coarse), (hover: none) {
+  .wheel {
+    display: none;
+  }
+  .swipe {
+    display: inline;
+  }
+}
 .overlay .pill {
   margin-top: 10px;
+}
+@media (width > 768px) and (aspect-ratio > 6/5) {
+  .overlay {
+    min-width: 600px;
+  }
+  .overlay :is(h1, h2) {
+    margin-bottom: 8px;
+  }
+  .overlay p {
+    margin: 0 0 8px;
+  }
+  .overlay .pill {
+    margin-top: 0;
+  }
+  .intro small {
+    display: inline;
+    margin-left: 16px;
+  }
 }
 .thanks,
 .panel {
@@ -510,7 +550,7 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 .tree .panel {
   width: var(--panel-width);
-  left: var(--panel-left);
+  left: calc(var(--tree-x) - var(--gap) - var(--panel-width));
   top: var(--zone-top);
   translate: none;
 }
@@ -533,11 +573,15 @@ article + article {
 }
 .logo {
   float: right;
-  object-fit: contain;
-  background: rgba(244, 242, 234, 0.88);
+  background: var(--panel-paper);
   padding: 6px;
   border-radius: 16px;
   margin-left: 12px;
+}
+.logo img {
+  display: block;
+  object-fit: contain;
+  filter: brightness(0) saturate(100%) invert(22%) sepia(18%) saturate(1031%) hue-rotate(95deg);
 }
 .group {
   width: 100%;
@@ -578,14 +622,16 @@ article + article {
 }
 .partners {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  line-height: 1.2;
+  font-size: 14px;
   margin: 14px 0;
   flex: 1;
 }
 .partners button {
   text-align: left;
-  padding: 6px;
+  padding: 3px 6px;
   border-radius: 10px;
 }
 .partners [data-lit="true"] {
@@ -606,9 +652,16 @@ article + article {
   background: #fff2a1;
   box-shadow: 0 0 8px 3px #ffad43;
 }
-@media (width < 1280px) {
+@media (width > 768px) {
+  .tree h2 {
+    font-size: clamp(20px, 3dvh, 28px);
+    margin-bottom: 10px;
+  }
+  .tree p {
+    margin-bottom: 12px;
+  }
   .partners {
-    grid-template-columns: repeat(2, 1fr);
+    margin: 6px 0;
   }
 }
 
@@ -678,15 +731,6 @@ article + article {
   .night .world {
     height: 50dvh;
   }
-  .tree {
-    --sheet: calc(100vw / (var(--wide-aspect)));
-    --zone-left: 0px;
-    --zone-bottom: calc(var(--sheet) + 2vw);
-  }
-  .tree .world {
-    left: 50%;
-    translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
-  }
   .picker {
     left: 5vw;
     width: 90vw;
@@ -721,8 +765,7 @@ article + article {
     bottom: 3dvh;
   }
   .overlay,
-  .room[data-side] .panel,
-  .tree .panel {
+  .room[data-side] .panel {
     --art: var(--wide);
     --aspect: var(--wide-aspect);
     --inset: var(--wide-inset);
@@ -730,14 +773,11 @@ article + article {
     translate: none;
     width: 100%;
   }
-  .panel .paper-content {
+  :where(.room) .panel .paper-content {
     display: block;
   }
-  .panel .scroll {
+  :where(.room) .panel .scroll {
     overflow: visible;
-  }
-  .partners button {
-    min-height: 44px;
   }
 }
 @media (max-width: 768px) {
@@ -756,13 +796,6 @@ article + article {
     aspect-ratio: auto;
     background: none;
   }
-  /* Bleed the transparent edges offscreen, keeping the top sprig. */
-  :is(.overlay, .panel)::before {
-    content: "";
-    position: absolute;
-    inset: min(-13%, -6vw) min(-5dvh, -4vw) -9% -5vw;
-    background: var(--wide) right top / cover no-repeat;
-  }
   .room[data-side] .world,
   .night .world {
     width: 100%;
@@ -770,31 +803,55 @@ article + article {
     left: 0;
   }
   .tree {
-    --zone-left: 0px;
+    --zone-width: 100vw;
     --zone-bottom: var(--sheet);
+  }
+  .tree .backdrop {
+    inset: -20px;
+    transform: none;
+    filter: blur(6px);
+    background-position: 35% center;
+  }
+  /* Continue the wall and floor beside the tree at the same horizon. */
+  .tree .backdrop::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(20px + var(--zone-top) + var(--zone-height) / 2);
+    translate: 0 calc(-1 * var(--center-y));
+    height: calc(var(--world-width) / 1.6);
+    background-image: inherit;
+    background-size: 800% 100%;
+    background-position: 35% center;
   }
   .tree .world {
     left: 50%;
     translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
   }
-  /* Use a smaller corner decoration to leave the tree base clear. */
-  .tree .panel::before {
-    inset: -25% -12% -10%;
-    clip-path: inset(18.5% 0 0);
-    background-position: center;
+  /* Crop to solid grass and layer the original corner inside the sheet. */
+  :is(.overlay, .panel) {
+    overflow: hidden;
   }
-  .tree .panel::after {
+  :is(.overlay, .panel)::before,
+  :is(.overlay, .panel)::after {
     content: "";
     position: absolute;
-    top: -25px;
+    pointer-events: none;
+  }
+  :is(.overlay, .panel)::before {
+    inset: -20% -12%;
+    background: var(--wide) center / cover no-repeat;
+  }
+  :is(.overlay, .panel)::after {
+    top: 0;
     right: -17px;
     width: 132px;
     height: 45px;
     background: var(--wide) right top / 460px auto no-repeat;
     mask-image: linear-gradient(black 75%, transparent);
-    pointer-events: none;
   }
   :is(.panel, .overlay) .paper-content {
+    z-index: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden;

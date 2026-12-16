@@ -34,7 +34,7 @@ const treeCamera = {
   "--wide-aspect": assets.panels.wideAspect,
   "--tree-width": treeBox.w / 100,
   "--tree-height": treeBox.h / 100,
-  "--tree-left": treeBox.x + "%",
+  "--tree-left": treeBox.x / 100,
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
   "--center-y": treeBox.y + treeBox.h / 2 + "%",
 } as CSSProperties;
@@ -163,13 +163,14 @@ function Room({ pane }: { pane: Pane }) {
       {pane.funds.map((fund) => (
         <article key={fund.id}>
           {fund.logo && (
-            <Image
-              className="logo"
-              src={asset(assets.logos[fund.logo as keyof typeof assets.logos])}
-              width={70}
-              height={54}
-              alt=""
-            />
+            <span className="logo">
+              <Image
+                src={asset(assets.logos[fund.logo as keyof typeof assets.logos])}
+                width={64}
+                height={64}
+                alt=""
+              />
+            </span>
           )}
           <h3>{fund.name}</h3>
           <p>{fund.about}</p>
@@ -583,7 +584,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     <button className="pill" onClick={() => go(mid)}>
                       {site.hero.button}
                     </button>
-                    <small>{site.hero.gesture}</small>
+                    <small>
+                      <span className="wheel">{site.hero.gesture}</span>
+                      <span className="swipe">{site.hero.swipe}</span>
+                    </small>
                   </Panel>
                 )}
                 {show && frame.kind === "mid" && (
