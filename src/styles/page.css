@@ -684,6 +684,33 @@ article + article {
         calc(var(--pan-x) / var(--zoom-x))
     );
   }
+  .window .world {
+    width: var(--close-width);
+    height: auto;
+    inset: calc(50dvh + var(--bar) / 2) auto auto 50%;
+    translate: var(--close-x) var(--close-y);
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-clip: no-clip;
+    mask-size: 100% 130%;
+    mask-position: center;
+  }
+  /* Extend just the edge of the wall into the blurred background. */
+  .window .world::before,
+  .window .world::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 12%;
+    background-image: inherit;
+    background-size: 100% 6000%;
+    bottom: calc(100% - 1px);
+    mask-image: linear-gradient(transparent, black);
+  }
+  .window .world::after {
+    top: calc(100% - 1px);
+    background-position: bottom;
+    mask-image: linear-gradient(black, transparent);
+  }
   .room[data-side] .world {
     width: 100vw;
     height: 46dvh;

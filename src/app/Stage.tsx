@@ -28,6 +28,15 @@ import {
 } from "../scene/camera";
 
 const { midInWide, wideFocus } = assets.facade;
+function windowCamera({ closeFrame: [x, y, w, h] }: Pane) {
+  const { width, height } = assets.facade;
+  return {
+    "--close-width": `min(${(92 * width) / w}vw, calc((100dvh - var(--bar)) * ${(0.94 * width) / h}))`,
+    "--close-x": `-${((x + w / 2) * 100) / width}%`,
+    "--close-y": `-${((y + h / 2) * 100) / height}%`,
+  } as CSSProperties;
+}
+
 const { treeBox } = assets.tree;
 const treeCamera = {
   "--vertical-aspect": assets.panels.verticalAspect,
@@ -547,7 +556,13 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               <div
                 key={source(frame)}
                 className={"frame " + frame.kind}
-                style={frame.kind === "tree" ? treeCamera : undefined}
+                style={
+                  frame.kind === "tree"
+                    ? treeCamera
+                    : frame.kind === "window"
+                      ? windowCamera(frame.pane)
+                      : undefined
+                }
                 data-side={
                   frame.kind === "room"
                     ? frame.pane.detail.panelSide

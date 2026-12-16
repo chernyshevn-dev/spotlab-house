@@ -61,7 +61,7 @@ function play(node: Element, frames: Keyframe[], duration: number) {
 }
 
 // Match the painted frames independently of the larger interactive hotspots.
-function windowZoom(world: Element, close: Element, pane: Pane) {
+function windowZoom(world: HTMLElement, close: Element, pane: Pane) {
   const mid = world.getBoundingClientRect();
   const view = close.getBoundingClientRect();
   const { width, height } = assets.facade;
@@ -72,11 +72,46 @@ function windowZoom(world: Element, close: Element, pane: Pane) {
   const sy = mid.height / height;
   const targetX = view.left + view.width / 2 + (cx - width / 2) * cover;
   const targetY = view.top + view.height / 2 + (cy - height / 2) * cover;
-  const dx = targetX - mid.left - x * sx;
-  const dy = targetY - mid.top - y * sy;
+  const centerX = (x + w / 2) * sx;
+  const centerY = (y + h / 2) * sy;
+  const dx = targetX + (cw * cover) / 2 - mid.left - centerX;
+  const dy = targetY + (ch * cover) / 2 - mid.top - centerY;
+  const scale = (ch * cover) / (h * sy);
+
+  // Crop at the inner edges of the jambs. Slide the painted sides over
+  // the glass, keeping the people and the facade on the same uniform zoom.
+  const inset = (w * sx - (cw * cover) / scale) / 2;
+  const sides = [1, -1].map((sign) => {
+    const strip = document.createElement("div");
+    const frameWidth = w * sx;
+    const frameHeight = h * sy;
+    const edge = centerX - sign * frameWidth * 0.407;
+    const direction = sign === 1 ? "right" : "left";
+    const stop = sign === 1 ? edge : mid.width - edge;
+    Object.assign(strip.style, {
+      position: "absolute",
+      inset: "0",
+      background: "inherit",
+      visibility: "hidden",
+      maskImage: `linear-gradient(to ${direction},
+        transparent ${stop - frameWidth * 0.82}px,
+        black ${stop - frameWidth * 0.68}px,
+        black ${stop}px, transparent ${stop + frameWidth * 0.016}px),
+        linear-gradient(transparent ${centerY - frameHeight * 0.58}px,
+        black ${centerY - frameHeight * 0.5}px,
+        black ${centerY + frameHeight * 0.5}px,
+        transparent ${centerY + frameHeight * 0.56}px)`,
+      maskComposite: "intersect",
+    });
+    world.append(strip);
+    return { strip, shift: sign * inset };
+  });
   return {
-    transformOrigin: `${x * sx}px ${y * sy}px`,
-    transform: `translate(${dx}px, ${dy}px) scale(${cw * cover / (w * sx)}, ${ch * cover / (h * sy)})`,
+    sides,
+    target: {
+      transformOrigin: `${centerX}px ${centerY}px`,
+      transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+    },
   };
 }
 
@@ -105,6 +140,10 @@ export async function transition(
 ) {
   const [outgoing, incoming] = stage.querySelectorAll<HTMLElement>(".frame");
   const animations: Animation[] = [];
+  const strips: HTMLElement[] = [];
+  const windowCut =
+    (from.kind === "mid" && to.kind === "window") ||
+    (from.kind === "window" && to.kind === "mid");
   let duration = 250,
     fade = 250;
   if (!reduced) {
@@ -146,11 +185,31 @@ export async function transition(
       );
     } else if (detail.kind === "window" || detail.kind === "tree") {
       duration = 1100;
-      fade = detail.kind === "window" ? 320 : 450;
-      const world = start.querySelector(".world")!;
-      const target = detail.kind === "window"
-        ? windowZoom(world, end.querySelector(".world")!, detail.pane)
-        : treeZoom(world, end.querySelector(".tree-box")!);
+      fade = 450;
+      const world = start.querySelector<HTMLElement>(".world")!;
+      let target;
+      if (detail.kind === "window") {
+        const zoom = windowZoom(world, end.querySelector(".world")!, detail.pane);
+        target = zoom.target;
+        for (const { strip, shift } of zoom.sides) {
+          strips.push(strip);
+          const frames = [
+            { visibility: "visible", transform: "none" },
+            { visibility: "visible", transform: `translateX(${shift}px)` },
+          ];
+          const slide = 360;
+          animations.push(
+            strip.animate(reverse ? frames.reverse() : frames, {
+              duration: slide,
+              delay: reverse ? 0 : duration - slide,
+              easing,
+              fill: reverse ? "backwards" : "forwards",
+            }),
+          );
+        }
+      } else {
+        target = treeZoom(world, end.querySelector(".tree-box")!);
+      }
       motion(world, { ...target, transform: "none" }, target, duration);
     }
     const overlay = outgoing.querySelector(".overlay");
@@ -165,14 +224,17 @@ export async function transition(
   }
   const first =
     to.kind === "mid" || (to.kind === "window" && from.kind === "room");
+  // Cut at the aligned endpoint in both directions. The two illustrations
+  // have different poses, so even one blended frame would show two faces.
   animations.push(
     incoming.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: fade,
-      delay: first ? 0 : duration - fade,
-      easing,
+      duration: windowCut ? (reduced ? 0 : duration) : fade,
+      delay: windowCut || first ? 0 : duration - fade,
+      easing: windowCut ? (first ? "step-start" : "step-end") : easing,
       fill: "both",
     }),
   );
   await Promise.all(animations.map((a) => a.finished));
+  strips.forEach((strip) => strip.remove());
   animations.forEach((a) => a.cancel());
 }
