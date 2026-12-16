@@ -230,13 +230,16 @@ body:has(.stage[aria-busy="true"]) nav {
   --zone-bottom: 3dvh;
   --zone-height: calc(100dvh - var(--zone-top) - var(--zone-bottom));
   /* The grass artwork already has a transparent right margin. */
-  --gap: calc(10px - var(--panel-width) * 0.086);
+  --gap: calc(20px - var(--panel-width) * 0.086);
   --panel-width: min(42vw, var(--zone-height) * var(--vertical-aspect));
-  --zone-width: calc(96vw - var(--panel-width) - var(--gap));
+  --zone-width: calc(98vw - var(--panel-width) - var(--gap));
   /* Keep the image, ornament coordinates and treeBox on the same scale. */
   --world-width: min(
     var(--zone-width) / var(--tree-width),
     var(--zone-height) * 1.6 / var(--tree-height)
+  );
+  --world-top: calc(
+    var(--zone-top) + var(--zone-height) / 2 - var(--world-width) / 1.6 * var(--center-y)
   );
   --world-left: calc(
     (100vw + var(--panel-width) + var(--gap) - var(--world-width) * var(--tree-width)) / 2
@@ -247,17 +250,16 @@ body:has(.stage[aria-busy="true"]) nav {
 .tree .backdrop {
   display: block;
   left: -20vw;
-  background-position: right var(--center-y);
+  background-position: right calc(var(--center-y) * 100%);
   filter: blur(24px);
 }
 .tree .world {
   width: var(--world-width);
   left: var(--world-left);
-  top: calc(var(--zone-top) + var(--zone-height) / 2);
-  translate: 0 calc(-1 * var(--center-y));
+  top: var(--world-top);
   /* Blend the source's side seams into the full-bleed backdrop. */
   mask-image:
-    linear-gradient(to right, transparent 13%, black 22%, black 93.5%, transparent 100%),
+    linear-gradient(to right, transparent 13%, black 22%, black 96%, transparent 100%),
     linear-gradient(transparent, black 2%, black 98.5%, transparent);
   mask-composite: intersect;
 }
@@ -761,26 +763,24 @@ article + article {
   .tree {
     --zone-width: 100vw;
     --zone-bottom: calc(var(--sheet) + 8px);
+    background: #686544;
   }
   .tree .backdrop {
-    /* Sample the textured wall between the window and branches, above the sill. */
-    inset: -10px;
+    /* Extend the clean rightmost 4% at the same height as the artwork. */
+    inset: var(--world-top) 0 auto;
+    height: calc(var(--world-width) / 1.6);
     transform: none;
-    filter: blur(3px);
-    background-size: 420% calc((100dvh - var(--sheet)) * 1.4);
-    background-position: 17% -3dvh;
+    filter: none;
+    background-size: 2500% 100%;
+    background-position: right center;
+    mask-image: linear-gradient(transparent, black 6%);
   }
   .tree .world {
-    /* Feather the sill into the wall outside the tree silhouette. */
     mask-image:
-      linear-gradient(to right, transparent 13%, black 23%, black 93.5%, transparent 95%),
-      linear-gradient(transparent, black 7%, black 95.5%, transparent),
-      radial-gradient(ellipse 31.5% 37% at 66.8% 68%, black 91%, transparent),
-      linear-gradient(black 72%, transparent 85%),
-      linear-gradient(to right, black 84%, transparent 94%);
-    mask-composite: intersect, intersect, add, intersect;
+      linear-gradient(to right, transparent, black 15%, black 96%, transparent),
+      linear-gradient(transparent, black 6%);
     left: 50%;
-    translate: calc(-1 * var(--center-x)) calc(-1 * var(--center-y));
+    translate: calc(-1 * var(--center-x)) 0;
   }
   /* The enclosing frame already fades in. Keep its grass opaque. */
   .tree .panel,

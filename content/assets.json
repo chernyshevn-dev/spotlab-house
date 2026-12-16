@@ -38,8 +38,8 @@
     "wideTop": 14
   },
   "tree": {
-    "close": "assets/v14/tree/tree-close.webp",
-    "treeBox": { "x": 37.8, "y": 7.0, "w": 55.6, "h": 88.1 }
+    "close": "assets/v14/tree/tree-close-v4.webp",
+    "treeBox": { "x": 34.0, "y": 7.0, "w": 62.0, "h": 88.2 }
   },
   "final": {
     "image": "assets/v14/final/night.webp",
@@ -50,12 +50,12 @@
     "pechatniki": "assets/logos/pechatniki.webp"
   },
   "windowsClose": {
-    "elderly": "assets/windows/elderly.webp",
-    "kids": "assets/windows/kids.webp",
-    "special": "assets/windows/special.webp",
-    "animals": "assets/windows/animals.webp",
-    "team": "assets/windows/team.webp",
-    "source": "студия v11-1v, скоро v12"
+    "elderly": "assets/v14/windows/elderly.webp",
+    "kids": "assets/v14/windows/kids.webp",
+    "special": "assets/v14/windows/special.webp",
+    "animals": "assets/v14/windows/animals.webp",
+    "team": "assets/v14/windows/team.webp",
+    "source": "студия v6-final сталинка"
   },
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {

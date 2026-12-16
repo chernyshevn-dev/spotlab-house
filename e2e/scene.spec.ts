@@ -173,9 +173,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         const gap = left - start;
         expect(gap).toBeGreaterThanOrEqual(0);
         expect(gap).toBeLessThanOrEqual(48);
-        // Also check the first high-contrast needles (x=568 in the v14 source).
+        // Also check the first high-contrast needles (x=491 in the v14 source).
         // Faint tips at the treeBox boundary can disappear when downscaled.
-        const visibleGap = world.x + world.width * (568 / 1440) - start;
+        const visibleGap = world.x + world.width * (491 / 1440) - start;
         expect(visibleGap).toBeGreaterThanOrEqual(0);
         expect(visibleGap).toBeLessThanOrEqual(48);
         if (process.env.SHOTS) console.log(width, "visible tree gap", visibleGap);

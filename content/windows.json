@@ -1,10 +1,12 @@
 {
-  "_note": "Хотспоты в процентах от кадра assets.facade.mid (1440×900). При замене фасада правятся только числа.",
+  "_note": "Хотспоты в процентах от кадра assets.facade.mid (1440×900). midFrame и closeFrame — контуры рам [x, y, ширина, высота] в пикселях MID и крупного плана (1440×900).",
   "windows": [
     {
       "id": "elderly",
       "label": "Пожилые люди",
       "room": "elderly",
+      "midFrame": [376, 200, 149, 144],
+      "closeFrame": [348, 68, 694, 756],
       "fundIds": [
         "starikam"
       ],
@@ -19,6 +21,8 @@
       "id": "kids",
       "label": "Дети",
       "room": "kids",
+      "midFrame": [613, 198, 153, 146],
+      "closeFrame": [370, 66, 699, 758],
       "fundIds": [
         "mayak"
       ],
@@ -33,6 +37,8 @@
       "id": "special",
       "label": "Дети с особенностями",
       "room": "special",
+      "midFrame": [861, 197, 155, 147],
+      "closeFrame": [353, 63, 712, 761],
       "fundIds": [
         "nv"
       ],
@@ -47,6 +53,8 @@
       "id": "animals",
       "label": "Животные",
       "room": "animals",
+      "midFrame": [374, 356, 152, 182],
+      "closeFrame": [376, 20, 672, 823],
       "fundIds": [
         "iskra",
         "pechatniki"
@@ -62,6 +70,8 @@
       "id": "team",
       "label": "Команда",
       "room": "team",
+      "midFrame": [858, 355, 161, 183],
+      "closeFrame": [385, 20, 702, 823],
       "fundIds": [],
       "bbox": {
         "x": 60,

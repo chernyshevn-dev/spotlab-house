@@ -60,21 +60,36 @@ function play(node: Element, frames: Keyframe[], duration: number) {
   return node.animate(frames, { duration, easing, fill: "both" });
 }
 
-function zoom(world: Element, bbox: Pane["bbox"], treeBox?: Element | null) {
+// Match the painted frames independently of the larger interactive hotspots.
+function windowZoom(world: Element, close: Element, pane: Pane) {
+  const mid = world.getBoundingClientRect();
+  const view = close.getBoundingClientRect();
+  const { width, height } = assets.facade;
+  const cover = Math.max(view.width / width, view.height / height);
+  const [x, y, w, h] = pane.midFrame;
+  const [cx, cy, cw, ch] = pane.closeFrame;
+  const sx = mid.width / width;
+  const sy = mid.height / height;
+  const targetX = view.left + view.width / 2 + (cx - width / 2) * cover;
+  const targetY = view.top + view.height / 2 + (cy - height / 2) * cover;
+  const dx = targetX - mid.left - x * sx;
+  const dy = targetY - mid.top - y * sy;
+  return {
+    transformOrigin: `${x * sx}px ${y * sy}px`,
+    transform: `translate(${dx}px, ${dy}px) scale(${cw * cover / (w * sx)}, ${ch * cover / (h * sy)})`,
+  };
+}
+
+function treeZoom(world: Element, treeBox: Element) {
   const { left, top, width, height } = world.getBoundingClientRect();
-  const { x, y, w, h } = bbox;
-  const target = treeBox?.getBoundingClientRect();
-  const centerX = target ? target.left + target.width / 2 : innerWidth / 2;
-  const centerY = target ? target.top + target.height / 2 : innerHeight / 2;
-  const dx = centerX - left - (width * (x + w / 2)) / 100;
-  const dy = centerY - top - (height * (y + h / 2)) / 100;
-  const scale =
-    0.9 *
-    Math.min(
-      (target?.width ?? innerWidth) / ((width * w) / 100),
-      Math.min(target?.height ?? innerHeight, innerHeight) /
-        ((height * h) / 100),
-    );
+  const { x, y, w, h } = tree.bbox;
+  const target = treeBox.getBoundingClientRect();
+  const dx = target.left + target.width / 2 - left - (width * (x + w / 2)) / 100;
+  const dy = target.top + target.height / 2 - top - (height * (y + h / 2)) / 100;
+  const scale = 0.9 * Math.min(
+    target.width / ((width * w) / 100),
+    Math.min(target.height, innerHeight) / ((height * h) / 100),
+  );
   return {
     transformOrigin: x + w / 2 + "% " + (y + h / 2) + "%",
     transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")",
@@ -131,13 +146,11 @@ export async function transition(
       );
     } else if (detail.kind === "window" || detail.kind === "tree") {
       duration = 1100;
-      fade = 450;
+      fade = detail.kind === "window" ? 320 : 450;
       const world = start.querySelector(".world")!;
-      const target = zoom(
-        world,
-        "pane" in detail ? detail.pane.bbox : tree.bbox,
-        detail.kind === "tree" ? end.querySelector(".tree-box") : null,
-      );
+      const target = detail.kind === "window"
+        ? windowZoom(world, end.querySelector(".world")!, detail.pane)
+        : treeZoom(world, end.querySelector(".tree-box")!);
       motion(world, { ...target, transform: "none" }, target, duration);
     }
     const overlay = outgoing.querySelector(".overlay");

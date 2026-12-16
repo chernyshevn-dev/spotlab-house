@@ -36,7 +36,7 @@ const treeCamera = {
   "--tree-height": treeBox.h / 100,
   "--tree-left": treeBox.x / 100,
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
-  "--center-y": treeBox.y + treeBox.h / 2 + "%",
+  "--center-y": (treeBox.y + treeBox.h / 2) / 100,
 } as CSSProperties;
 
 const {
@@ -439,7 +439,12 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
             <div
               className="layer window-light"
               key={pane.id}
-              data-on={!replay && (visited.has(pane.id) || preview === pane.id)}
+              data-on={
+                !replay &&
+                (visited.has(pane.id) ||
+                  preview === pane.id ||
+                  (next?.kind === "window" && next.pane.id === pane.id))
+              }
             >
               {interactive && control(pane)}
               {wideView && (
