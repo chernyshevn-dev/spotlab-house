@@ -49,27 +49,31 @@ const treeCamera = {
   "--center-y": (treeBox.y + treeBox.h / 2) / 100,
 } as CSSProperties;
 
-const {
-  vertical,
-  wide: horizontal,
-  verticalAspect,
-  wideAspect,
-  inset,
-  verticalBottom,
-  wideTop,
-} = assets.panels;
 const paper = {
-  "--vertical": image(vertical).backgroundImage,
-  "--wide": image(horizontal).backgroundImage,
-  "--vertical-aspect": verticalAspect,
-  "--wide-aspect": wideAspect,
-  "--vertical-inset": [inset.top, inset.right, verticalBottom, inset.left]
-    .map((n) => n + "%")
-    .join(" "),
-  "--wide-inset": [wideTop, inset.right, inset.bottom, inset.left]
-    .map((n) => n + "%")
-    .join(" "),
+  "--vertical-aspect": assets.panels.verticalAspect,
+  "--wide-aspect": assets.panels.wideAspect,
 } as CSSProperties;
+
+function PanelDecor() {
+  return (
+    <>
+      {assets.panelGarland && (
+        <span
+          aria-hidden="true"
+          className="garland"
+          style={image(assets.panelGarland)}
+        />
+      )}
+      {assets.panelCorner && (
+        <span
+          aria-hidden="true"
+          className="corner"
+          style={image(assets.panelCorner)}
+        />
+      )}
+    </>
+  );
+}
 
 function Panel({
   as: Tag = "div",
@@ -87,6 +91,7 @@ function Panel({
   const Content = Tag === "p" ? "span" : "div";
   return (
     <Tag {...props} className={"paper " + className} style={paper}>
+      {Tag !== "nav" && <PanelDecor />}
       <Content className="paper-content">{children}</Content>
     </Tag>
   );
@@ -115,11 +120,9 @@ function warm(path: string) {
 
 function FundLink({
   fund,
-  fixed = false,
   named,
 }: {
   fund: Pane["funds"][number];
-  fixed?: boolean;
   named?: boolean;
 }) {
   return (
@@ -129,14 +132,7 @@ function FundLink({
       target="_blank"
       rel="noopener noreferrer"
     >
-      {fixed ? (
-        <>
-          {named ? fund.name : site.ui.help.replace(" ↗", "")}
-          <span aria-hidden="true">→</span>
-        </>
-      ) : (
-        site.ui.help
-      )}
+      {named ? fund.name : site.ui.help}
     </a>
   );
 }
@@ -354,8 +350,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       lights.allLit,
       ...Object.values(lights.lit),
       assets.tree.close,
-      vertical,
-      horizontal,
       ...panes.map((p) => p.outside),
     ].forEach(warm);
     return () => dolly.stop();
@@ -639,7 +633,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   (show || midSheet) &&
                   midSheet !== "final" && (
                     <>
-                      <div className="house-sheet" style={paper} />
+                      <div className="paper house-sheet" />
                       <div className="picker">
                         <p role="status">{site.house.hint}</p>
                         <div className="grid">
@@ -689,7 +683,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                           <FundLink
                             key={fund.id}
                             fund={fund}
-                            fixed
                             named={frame.pane.funds.length > 1}
                           />
                         ))}
@@ -699,6 +692,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       <button onClick={() => back()}>{site.ui.back}</button>
                       {frame.kind === "room" && (
                         <button
+                          className="pill"
                           onClick={() => {
                             const following =
                               rooms[rooms.indexOf(frame.pane) + 1];
@@ -733,7 +727,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           },
         )}
         {sheetTransition === "final" && (
-          <div className="celebration" role="status" style={paper}>
+          <div className="celebration" role="status">
             <span>{site.final.hint}</span>
           </div>
         )}

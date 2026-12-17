@@ -1,5 +1,7 @@
 {
   "_note": "Все пути к картинкам здесь. Новый арт студии подменяется заменой файла или пути, код не трогаем.",
+  "panelGarland": "",
+  "panelCorner": "",
   "facade": {
     "wide": "assets/v14/facade/wide-day.webp",
     "mid": "assets/v14/facade/mid-day.webp",
@@ -29,13 +31,8 @@
     "team": "assets/rooms/team.webp"
   },
   "panels": {
-    "vertical": "assets/v13/ui/panel-grass.webp",
-    "wide": "assets/v13/ui/panel-grass-wide.webp",
     "verticalAspect": "928 / 1348",
-    "wideAspect": "2 / 1",
-    "inset": { "top": 12, "right": 10, "bottom": 14, "left": 10 },
-    "verticalBottom": 18,
-    "wideTop": 14
+    "wideAspect": "2 / 1"
   },
   "tree": {
     "close": "assets/v14/tree/tree-close-v4.webp",

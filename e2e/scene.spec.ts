@@ -37,17 +37,14 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   const checkPanel = async (selector: string, wide: boolean) => {
     const panel = page.locator(selector);
     const rect = (await panel.boundingBox())!;
-    const path = wide ? assets.panels.wide : assets.panels.vertical;
+    await expect(panel).toHaveCSS("border-radius", "24px");
+    await expect(panel).toHaveCSS("backdrop-filter", /blur/);
+    await expect(panel).toHaveCSS("background-image", "none");
     if (mobile && wide) {
       expect(rect.height).toBeGreaterThanOrEqual(viewport!.height / 2);
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
       await expect(panel).toHaveCSS("overflow", "hidden");
-      expect(
-        await panel.evaluate((el) =>
-          parseFloat(getComputedStyle(el, "::after").top),
-        ),
-      ).toBeGreaterThanOrEqual(0);
       const scroll = panel.locator(".scroll");
       await expect(scroll).toHaveJSProperty("scrollTop", 0);
       const area = (await scroll.boundingBox())!;
@@ -62,17 +59,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         );
       }
     } else {
-      expect(rect.height).toBeCloseTo(
-        rect.width * (wide ? 0.5 : 1348 / 928),
-        0,
-      );
-      await expect(panel).toHaveCSS("background-image", new RegExp(path));
-      await expect(panel).toHaveCSS("background-size", "100% 100%");
+      await expect(panel).toBeInViewport({ ratio: 1 });
       if (viewport?.width === 1440 && wide) {
         expect(rect.x).toBeCloseTo(57.6, 0);
         expect(rect.width).toBeCloseTo(680, 0);
         expect(rect.y + rect.height).toBeCloseTo(
-          selector.includes("night") ? 900 : 846,
+          selector.includes("night") ? 882 : 846,
           0,
         );
       }
@@ -133,6 +125,34 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         await area.evaluate((el) => el.scrollHeight - el.clientHeight),
       ).toBeLessThanOrEqual(0);
     }
+    if (name !== "mid") {
+      const panel = page.locator(".panel, .overlay");
+      await expect(panel.locator("h1,h2")).toHaveCSS("font-family", /Lora/);
+      await expect(panel.locator(".garland")).toHaveCount(
+        Number(!!assets.panelGarland),
+      );
+      await expect(panel.locator(".corner")).toHaveCount(
+        Number(!!assets.panelCorner),
+      );
+      if (name !== "tree") {
+        const primary = panel.locator("button.pill");
+        await expect(primary).toHaveCSS(
+          "background-color",
+          /rgb\(63, 68, 48\)|rgb\(48, 53, 34\)/,
+        );
+        expect((await primary.boundingBox())!.width).toBeCloseTo(
+          await panel.locator(".paper-content").evaluate((el) => {
+            const style = getComputedStyle(el);
+            return (
+              el.getBoundingClientRect().width -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight)
+            );
+          }),
+          0,
+        );
+      }
+    }
     const split = await page.locator(".split").count();
     if (split) {
       await expect(page.locator("figcaption")).toHaveText([
@@ -181,8 +201,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const top = world.y + (world.height * y) / 100;
       const right = left + (world.width * w) / 100;
       const bottom = top + (world.height * h) / 100;
-      // The rightmost 8.6% of panel-grass.webp is transparent.
-      const start = mobile ? 0 : panel.x + panel.width * 0.914;
+      const start = mobile ? 0 : panel.x + panel.width;
       const upper = bar.y + bar.height + height * 0.02;
       const lower = mobile ? panel.y - 8 : height * 0.97;
       expect(left).toBeGreaterThanOrEqual(start - 0.1);

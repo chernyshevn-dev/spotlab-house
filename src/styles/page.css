@@ -47,8 +47,10 @@ figure {
 h1,
 h2 {
   font:
-    400 37px/1.1 "Dela Gothic One",
-    sans-serif;
+    600 37px/1.12 "Lora",
+    Georgia,
+    serif;
+  color: #ffebc8;
   text-wrap: balance;
   overflow-wrap: anywhere;
   margin-bottom: 10px;
@@ -67,23 +69,31 @@ p {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  opacity: 0.75;
+  opacity: 1;
   margin-bottom: 10px;
 }
 .pill {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  background: var(--accent);
-  color: #233a26;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 36px;
   border-radius: 44px;
-  padding: 0 24px;
-  font-weight: 800;
+  background: #3f4430;
+  color: #fff9ed;
+  font-weight: 700;
+}
+.pill::after {
+  content: "→" / "";
+  position: absolute;
+  right: 16px;
+  font-size: 21px;
 }
 .pill:hover {
-  background: #ffebbe;
-  color: #1b3325;
+  background: #303522;
+  color: white;
 }
 .masthead {
   position: fixed;
@@ -122,7 +132,6 @@ nav button,
   text-shadow: 0 1px 5px #0009;
 }
 nav [aria-current],
-.actions button,
 .back {
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -229,9 +238,11 @@ body:has(.stage[aria-busy="true"]) nav {
   --zone-top: calc(var(--bar) + 2dvh);
   --zone-bottom: 3dvh;
   --zone-height: calc(100dvh - var(--zone-top) - var(--zone-bottom));
-  /* The grass artwork already has a transparent right margin. */
-  --gap: calc(20px - var(--panel-width) * 0.086);
-  --panel-width: min(42vw, var(--zone-height) * var(--vertical-aspect));
+  --gap: 20px;
+  /* Match the visible width of the previous panel without its transparent edge. */
+  --panel-width: calc(
+    min(42vw, var(--zone-height) * var(--vertical-aspect)) * 0.914
+  );
   --zone-width: calc(98vw - var(--panel-width) - var(--gap));
   /* Keep the image, ornament coordinates and treeBox on the same scale. */
   --world-width: min(
@@ -295,12 +306,49 @@ body:has(.stage[aria-busy="true"]) nav {
 .enter:focus-visible {
   outline-offset: -6px;
 }
+/* Dim the blurred scene before tinting it so snow behind the glass
+   cannot wash out the cream text. Use a solid fallback without blur. */
+.paper,
+.celebration {
+  --accent: #ffebc8;
+  color: #fffaf0;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  background: #645e54;
+  box-shadow: 0 12px 36px #20150726;
+  overflow: hidden;
+}
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .paper,
+  .celebration {
+    background: rgb(148 137 121 / 49%);
+    -webkit-backdrop-filter: blur(18px) contrast(1.35) brightness(0.3);
+    backdrop-filter: blur(18px) contrast(1.35) brightness(0.3);
+  }
+}
 .paper {
-  --art: var(--vertical);
   --aspect: var(--vertical-aspect);
-  --inset: var(--vertical-inset);
+  --inset: 8%;
   aspect-ratio: var(--aspect);
-  background: var(--art) center / 100% 100% no-repeat;
+}
+.garland,
+.corner {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  right: 0;
+  height: 100%;
+  max-height: var(--decor-height, min(5%, 3dvh));
+  background: right top / contain no-repeat;
+}
+.garland {
+  width: 100%;
+  background-size: 100% 100%;
+}
+.corner {
+  width: 25%;
 }
 .paper-content {
   position: absolute;
@@ -312,6 +360,11 @@ body:has(.stage[aria-busy="true"]) nav {
 @media (aspect-ratio > 6/5) and (width > 700px) {
   nav.paper {
     background: none;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     aspect-ratio: auto;
   }
   nav .paper-content {
@@ -320,9 +373,8 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 .overlay,
 [role="alert"] {
-  --art: var(--wide);
   --aspect: var(--wide-aspect);
-  --inset: var(--wide-inset);
+  --inset: 8%;
   width: min(clamp(520px, 42vw, 640px), 100vw);
 }
 .overlay {
@@ -361,8 +413,7 @@ body:has(.stage[aria-busy="true"]) nav {
     margin-top: 0;
   }
   .intro small {
-    display: inline;
-    margin-left: 16px;
+    text-align: center;
   }
 }
 .thanks,
@@ -519,6 +570,7 @@ body:has(.stage[aria-busy="true"]) nav {
   right: 4vw;
 }
 .tree .panel {
+  height: var(--zone-height);
   width: var(--panel-width);
   left: calc(var(--tree-x) - var(--gap) - var(--panel-width));
   top: var(--zone-top);
@@ -555,16 +607,19 @@ article + article {
     hue-rotate(95deg);
 }
 .actions {
-  border-top: 1px solid #fff4;
-  margin-top: 12px;
   display: flex;
+  flex-direction: column-reverse;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  font-size: 14px;
+  flex-shrink: 0;
+  font-size: 16px;
+  margin-top: 6px;
 }
 .actions button {
   min-height: 44px;
+}
+.actions button:not(.pill) {
+  padding: 0 16px;
+  text-decoration: none;
 }
 .tree .copy {
   min-height: 100%;
@@ -752,9 +807,8 @@ article + article {
   }
   .overlay,
   .room[data-side] .panel {
-    --art: var(--wide);
     --aspect: var(--wide-aspect);
-    --inset: var(--wide-inset);
+    --inset: 8%;
     inset: auto 0 0;
     translate: none;
     width: 100%;
@@ -766,6 +820,12 @@ article + article {
     overflow: visible;
   }
 }
+.house-sheet {
+  position: absolute;
+  inset: auto 2vw 2dvh;
+  height: calc(4dvh + 22px);
+  pointer-events: none;
+}
 @media (max-width: 768px) {
   .stage,
   .tree {
@@ -774,13 +834,12 @@ article + article {
   .overlay,
   .room[data-side] .panel,
   .tree .panel {
-    --inset: 5% 5vw max(12px, env(safe-area-inset-bottom));
+    --inset: 5% 4vw max(4px, env(safe-area-inset-bottom));
     inset: auto 0 0;
     translate: none;
     width: 100%;
     height: var(--sheet);
     aspect-ratio: auto;
-    background: none;
   }
   .room[data-side] .world {
     width: 100%;
@@ -809,42 +868,18 @@ article + article {
     left: 50%;
     translate: calc(-1 * var(--center-x)) 0;
   }
-  /* The enclosing frame already fades in. Keep its grass opaque. */
+  /* The enclosing frame already fades in. */
   .tree .panel,
   .thanks {
     animation: none;
   }
   .house-sheet {
-    position: absolute;
     inset: auto 0 0;
     height: var(--sheet);
-    pointer-events: none;
   }
   .mid .picker {
     top: calc(100dvh - var(--sheet) + 2dvh);
     max-height: calc(var(--sheet) - 12dvh);
-  }
-  /* Crop to solid grass and layer the original corner inside the sheet. */
-  :is(.overlay, .panel, .house-sheet, .celebration) {
-    overflow: hidden;
-  }
-  :is(.overlay, .panel, .house-sheet, .celebration)::before,
-  :is(.overlay, .panel, .house-sheet, .celebration)::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-  }
-  :is(.overlay, .panel, .house-sheet, .celebration)::before {
-    inset: -20% -12%;
-    background: var(--wide) center / cover no-repeat;
-  }
-  :is(.overlay, .panel, .house-sheet, .celebration)::after {
-    top: 0;
-    right: -17px;
-    width: 132px;
-    height: 45px;
-    background: var(--wide) right top / 460px auto no-repeat;
-    mask-image: linear-gradient(black 75%, transparent);
   }
   :is(.panel, .overlay) .paper-content {
     z-index: 1;
@@ -871,21 +906,15 @@ article + article {
     gap: 8px;
     margin-top: 8px;
   }
-  .fund-links .pill span {
-    transform: rotate(-45deg);
-    margin-left: 4px;
-  }
+
   .fund-links .pill {
     flex: 1;
-    padding: 0 6px;
+    padding: 0 30px 0 12px;
   }
   article .pill {
     display: none;
   }
-  .actions {
-    margin-top: 8px;
-    font-size: clamp(12px, 3.6vw, 14px);
-  }
+
   .tree .eyebrow,
   .tree h2,
   .tree p {
@@ -977,8 +1006,6 @@ dialog .soon {
   translate: -50% 0;
   bottom: 4dvh;
   padding: 14px 26px;
-  border-radius: 32px;
-  background: #143422;
   text-align: center;
   font-size: 20px;
   font-weight: 800;
@@ -990,13 +1017,10 @@ dialog .soon {
   line-height: 1.3;
 }
 .eyebrow {
-  opacity: 0.9;
+  opacity: 1;
   margin-bottom: 6px;
 }
-.actions {
-  font-size: 15px;
-  margin-top: 5px;
-}
+
 .partners {
   font-size: 16px;
 }
@@ -1019,7 +1043,7 @@ dialog .soon {
   display: block;
   width: auto;
   border-radius: 14px;
-  height: clamp(120px, 50dvh - 235px, 25dvh);
+  height: clamp(120px, 50dvh - 258px, 25dvh);
   margin: 0 auto;
   max-width: 100%;
   object-fit: contain;
@@ -1037,19 +1061,36 @@ dialog .soon {
 @media (width > 768px) and (aspect-ratio > 6/5) {
   .overlay {
     width: min(680px, 55vw);
-    --inset: 12% 9% 9%;
   }
   .room .panel {
-    left: 0;
-    width: min(37vw, (100dvh - var(--bar)) * var(--vertical-aspect));
-    --inset: 10% 10% 12%;
+    left: 2vw;
+    width: min(34vw, (100dvh - var(--bar)) * var(--vertical-aspect));
   }
   .room[data-side="right"] .panel {
     left: auto;
-    right: 0;
+    right: 2vw;
   }
   .thanks {
-    bottom: 0;
+    bottom: 2dvh;
+  }
+  /* Glass can follow the text instead of the old artwork ratio. */
+  .overlay,
+  .room:not(.split) .panel {
+    aspect-ratio: auto;
+  }
+  .overlay .paper-content,
+  .room:not(.split) .paper-content {
+    position: relative;
+    inset: auto;
+    max-height: calc(96dvh - var(--bar));
+    padding: max(3dvh, 24px) 6% 1dvh;
+  }
+  .overlay .paper-content {
+    padding-bottom: 3dvh;
+  }
+  .room:not(.split) .scroll {
+    padding-inline: 0;
+    flex: 0 1 auto;
   }
   .room article p {
     margin: 5px 0 8px;
@@ -1069,8 +1110,9 @@ dialog .soon {
   .room.split .panel {
     width: 48vw;
     height: calc(100dvh - var(--bar));
-    --inset: 2% 5%;
-    background: var(--vertical) center/135% 150%;
+    right: 0;
+    --inset: 2% 5% 0;
+    --decor-height: 2%;
   }
   .split .copy {
     text-align: center;
@@ -1091,10 +1133,7 @@ dialog .soon {
     inset: auto 0 0;
     height: var(--sheet);
     translate: none;
-    border-radius: 0;
     padding-top: 10dvh;
-    overflow: hidden;
-    background: none;
   }
   .celebration span {
     position: relative;
@@ -1112,8 +1151,17 @@ dialog .soon {
   .room p {
     margin: 4px 0;
   }
+  .fund-links .pill:only-child {
+    padding-inline: 36px;
+  }
+  .room:not(.split) .copy {
+    line-height: 1.22;
+  }
   .room article + article {
-    margin-top: 8px;
+    margin-top: 6px;
+  }
+  .room .logo {
+    margin-left: 6px;
   }
   .room .logo img {
     width: 44px;
@@ -1126,11 +1174,11 @@ dialog .soon {
     margin-bottom: 6px;
   }
   .room.split {
-    --sheet: 63dvh;
+    --sheet: 65dvh;
   }
   .room.split .world {
     top: var(--bar);
-    height: calc(37dvh - var(--bar));
+    height: calc(35dvh - var(--bar));
   }
   .split .copy {
     text-align: center;
@@ -1146,7 +1194,7 @@ dialog .soon {
 }
 @media (width > 768px) {
   .tree .panel {
-    --inset: 12% 10% 14%;
+    --inset: 7% 7% 2%;
   }
   .split .people img {
     display: block;
@@ -1172,7 +1220,8 @@ dialog .soon {
     text-align: left;
   }
   .room.split .panel {
-    --inset: 4% 3vw 8px;
+    --decor-height: 4%;
+    --inset: 4% 3vw 3px;
   }
   .split .people {
     grid-template-columns: 1fr 1fr 1fr 1.65fr 1.25fr;
