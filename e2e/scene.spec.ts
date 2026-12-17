@@ -65,6 +65,13 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       kind === "wide" || kind === "night" ? 1 : 0,
     );
     await settleHeader();
+    if (!mobile) {
+      expect(
+        await page.locator("header").evaluate((el) =>
+          getComputedStyle(el, "::before").backgroundImage,
+        ),
+      ).toContain("linear-gradient");
+    }
     const issues = await panel.evaluate((el) => {
       const errors: string[] = [];
       const rect = el.getBoundingClientRect();
@@ -132,6 +139,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
             width: 1440 * scale,
             height: 900 * scale,
           };
+      if (mobile) {
+        expect(world.y).toBeCloseTo(header!.height, 0);
+        expect(world.y + world.height).toBeCloseTo(r.y, 0);
+        await expect(page.locator(".tree .backdrop")).toBeHidden();
+        // The last strip of snow must cover every column, including both edges.
+        const snow = await sharp(await page.screenshot())
+          .extract({ left: 0, top: Math.floor(r.y) - 2, width, height: 1 })
+          .greyscale()
+          .raw()
+          .toBuffer();
+        expect(Math.min(...snow)).toBeGreaterThan(140);
+      }
       const balls = page.locator(".ball");
       await expect(balls).toHaveCount(treeData.ornaments.length);
       for (const [i, ornament] of treeData.ornaments.entries()) {
@@ -321,7 +340,6 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await panel.locator("button").click();
   await expect(scene).toHaveAttribute("data-scene", "mid");
   await expect(page.locator(".progress")).toHaveText("Зажжено 6 из 6");
-  await expect(page.locator("header")).toHaveAttribute("data-day", "true");
   await settleHeader();
   await page.mouse.move(0, 0);
   await unchanged();

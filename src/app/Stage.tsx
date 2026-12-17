@@ -556,10 +556,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     "pane" in shot ? (shot.pane.id === "team" ? "room" : "mid") : shot.kind;
   return (
     <>
-      <header
-        className="masthead"
-        data-day={shot.kind === "wide" || shot.kind === "mid"}
-      >
+      <header className="masthead">
         {hasLogo ? (
           <Image
             className="brand"
