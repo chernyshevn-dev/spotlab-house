@@ -4,6 +4,7 @@ import {
   type ReactNode,
   type PointerEvent,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -64,7 +65,8 @@ function PanelDecor() {
           style={
             {
               "--garland": image(assets.panelGarland).backgroundImage,
-              "--garland-mobile": image(assets.panelGarlandMobile).backgroundImage,
+              "--garland-mobile": image(assets.panelGarlandMobile)
+                .backgroundImage,
             } as CSSProperties
           }
         />
@@ -93,11 +95,28 @@ function Panel({
   role?: string;
   "data-open"?: boolean;
 }) {
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const panel = content.current!.parentElement!;
+    const tree = panel.closest<HTMLElement>(".tree");
+    if (!tree) return;
+    const update = () =>
+      tree.style.setProperty(
+        "--sheet",
+        panel.getBoundingClientRect().height + "px",
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
   const Content = Tag === "p" ? "span" : "div";
   return (
     <Tag {...props} className={"paper " + className} style={paper}>
       {Tag !== "nav" && <PanelDecor />}
-      <Content className="paper-content">{children}</Content>
+      <Content ref={content} className="paper-content">
+        {children}
+      </Content>
     </Tag>
   );
 }
@@ -273,7 +292,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [visited, setVisited] = useState(() => new Set<string>());
   const [preview, setPreview] = useState<string | null>(null);
   const [sheetTransition, setSheetTransition] = useState<
-    "house" | "final" | null
+    "house" | "final" | "room" | null
   >(null);
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
@@ -305,7 +324,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       const treeMove = shot.kind === "tree" || to.kind === "tree";
 
       const keepSheet = mobile && (treeMove || finale || shot.kind === "night");
-      if (!finale && panel && !(mobile && shot.kind === "tree"))
+      if (!finale && panel && !mobile)
         await panel.animate(
           [
             { opacity: 1 },
@@ -325,6 +344,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           flushSync(() => {
             if (finale || keepSheet)
               setSheetTransition(finale ? "final" : "house");
+            else if (mobile) setSheetTransition("room");
             setNext(step);
           });
           await transition(stage.current!, current, step, reduced);
@@ -436,6 +456,24 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     );
   }
 
+  const finalPanel = (hint: boolean) => (
+    <Panel className={hint ? "overlay final-hint" : "overlay thanks"}>
+      {hint && (
+        <div className="celebration" role="status">
+          {site.final.hint}
+        </div>
+      )}
+      <ScrollText>
+        <h2>{site.final.title}</h2>
+        <p>{site.final.text}</p>
+        <p>{site.final.closing}</p>
+      </ScrollText>
+      <button className="pill" onClick={() => go(mid)}>
+        {site.ui.return}
+      </button>
+    </Panel>
+  );
+
   function lighting(interactive: boolean, wideView: boolean) {
     const complete = visited.size === stops.length;
     const allLit = complete && (finished || sheetTransition === "final");
@@ -471,9 +509,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
             </div>
           );
         })}
-        {allLit && (
-          <div className="layer all-lit" style={haloStyle} />
-        )}
+        {allLit && <div className="layer all-lit" style={haloStyle} />}
         {interactive && control(tree)}
       </div>
     );
@@ -556,11 +592,12 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           (frame) => {
             const show = frame === shot && !next;
             const style = image(source(frame));
-            const midSheet = frame.kind === "mid" && sheetTransition;
+            const midSheet =
+              frame.kind === "mid" && sheetTransition === "house";
             const showThanks = frame.kind === "night" && frame === shot;
             const split = frame.kind === "room" && frame.pane === teamRoom;
             const showRoom =
-              show || sheetTransition === "final" || (split && frame === next);
+              show || !!sheetTransition || (split && frame === next);
             return (
               <div
                 key={source(frame)}
@@ -587,7 +624,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       ? {
                           ...style,
                           backgroundPosition: split
-                            ? "left center"
+                            ? "left var(--team-y, center)"
                             : frame.pane.detail.focusX + "% 50%",
                         }
                       : style
@@ -641,30 +678,26 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     </small>
                   </Panel>
                 )}
-                {frame.kind === "mid" &&
-                  (show || midSheet) &&
-                  midSheet !== "final" && (
-                    <>
-                      <div className="paper house-sheet">
-                        <PanelDecor />
+                {frame.kind === "mid" && (show || midSheet) && (
+                  <div className="paper house-sheet">
+                    <PanelDecor />
+                    <div className="picker">
+                      <p role="status">{site.house.hint}</p>
+                      <div className="grid">
+                        {stops.map((item) => control(item, true))}
                       </div>
-                      <div className="picker">
-                        <p role="status">{site.house.hint}</p>
-                        <div className="grid">
-                          {stops.map((item) => control(item, true))}
-                        </div>
-                      </div>
-                      <div className="progress" role="status">
-                        {stops.map(({ id }) => (
-                          <i key={id} data-visited={visited.has(id)} />
-                        ))}
-                        {visited.size} из {stops.length}
-                      </div>
-                      <button className="back" onClick={() => back()}>
-                        {site.ui.start}
-                      </button>
-                    </>
-                  )}
+                    </div>
+                    <div className="progress" role="status">
+                      {stops.map(({ id }) => (
+                        <i key={id} data-visited={visited.has(id)} />
+                      ))}
+                      {visited.size} из {stops.length}
+                    </div>
+                    <button className="back" onClick={() => back()}>
+                      {site.ui.start}
+                    </button>
+                  </div>
+                )}
                 {((showRoom && frame.kind === "room") ||
                   (frame.kind === "tree" && (show || sheetTransition))) && (
                   <Panel as="aside" className="panel">
@@ -718,33 +751,22 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                               );
                           }}
                         >
-                          {site.ui.next}
+                          {frame.pane !== teamRoom
+                            ? site.ui.next
+                            : visited.has(tree.id)
+                              ? site.ui.nextHouse
+                              : site.ui.nextTree}
                         </button>
                       )}
                     </div>
                   </Panel>
                 )}
-                {showThanks && (
-                  <Panel className="overlay thanks">
-                    <ScrollText>
-                      <h2>{site.final.title}</h2>
-                      <p>{site.final.text}</p>
-                      <p>{site.final.closing}</p>
-                    </ScrollText>
-                    <button className="pill" onClick={() => go(mid)}>
-                      {site.ui.return}
-                    </button>
-                  </Panel>
-                )}
+                {showThanks && finalPanel(false)}
               </div>
             );
           },
         )}
-        {sheetTransition === "final" && (
-          <div className="celebration" role="status">
-            <span>{site.final.hint}</span>
-          </div>
-        )}
+        {sheetTransition === "final" && finalPanel(true)}
         <span className="sr" aria-live="polite">
           {description(shot)}
         </span>

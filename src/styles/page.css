@@ -91,7 +91,14 @@ p {
   right: 16px;
   font-size: 21px;
 }
-.pill:hover {
+a.pill {
+  background: transparent;
+  border: 1px solid #fff3dacc;
+}
+a.pill::after {
+  content: "↗" / "";
+}
+button.pill:hover {
   background: #303522;
   color: white;
 }
@@ -308,8 +315,7 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 /* Dim the blurred scene before tinting it so snow behind the glass
    cannot wash out the cream text. Use a solid fallback without blur. */
-.paper,
-.celebration {
+.paper {
   --accent: #ffebc8;
   color: #fffaf0;
   border-radius: 24px;
@@ -321,8 +327,7 @@ body:has(.stage[aria-busy="true"]) nav {
 @supports (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
-  .paper,
-  .celebration {
+  .paper {
     background: rgb(148 137 121 / 49%);
     -webkit-backdrop-filter: blur(18px) contrast(1.35) brightness(0.3);
     backdrop-filter: blur(18px) contrast(1.35) brightness(0.3);
@@ -528,7 +533,8 @@ body:has(.stage[aria-busy="true"]) nav {
 }
 .back {
   left: 4vw;
-  font-size: 14px;
+  font-size: 16px;
+  min-height: 44px;
 }
 .grid {
   display: none;
@@ -538,12 +544,14 @@ body:has(.stage[aria-busy="true"]) nav {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 800;
 }
 .progress i {
-  width: 8px;
-  height: 8px;
-  background: #f2d27a80;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff3da;
+  background: #383725;
   border-radius: 50%;
 }
 .progress i[data-visited="true"] {
@@ -606,7 +614,11 @@ body:has(.stage[aria-busy="true"]) nav {
 article + article {
   margin-top: 20px;
 }
+article {
+  display: flow-root;
+}
 .logo {
+  margin-top: 0;
   float: right;
   background: var(--panel-paper);
   padding: 6px;
@@ -632,7 +644,9 @@ article + article {
 }
 .actions button:not(.pill) {
   padding: 0 16px;
-  text-decoration: none;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .tree .copy {
   min-height: 100%;
@@ -699,6 +713,7 @@ article + article {
     font-size: 16px;
   }
   .menu {
+    min-width: 44px;
     display: block;
   }
   nav {
@@ -839,27 +854,34 @@ article + article {
   height: calc(4dvh + 22px);
   pointer-events: none;
 }
+.house-sheet button {
+  pointer-events: auto;
+}
 @media (max-width: 768px) {
-  .stage {
-    --sheet: 58dvh;
-  }
-  .room:has(article + article),
-  .tree {
-    --sheet: 65dvh;
+  .room {
+    display: flex;
+    flex-direction: column;
   }
   .overlay,
   .room[data-side] .panel,
   .tree .panel {
-    --inset: 5% 4vw max(4px, env(safe-area-inset-bottom));
     inset: auto 0 0;
     translate: none;
     width: 100%;
-    height: var(--sheet);
+    height: auto;
     aspect-ratio: auto;
   }
+  .room[data-side] .panel {
+    position: relative;
+    flex: none;
+    animation: none;
+  }
   .room[data-side] .world {
+    position: relative;
     width: 100%;
-    height: calc(100dvh - var(--sheet) + 2dvh);
+    height: auto;
+    flex: 1;
+    min-height: 0;
     left: 0;
   }
   .tree {
@@ -891,13 +913,40 @@ article + article {
   }
   .house-sheet {
     inset: auto 0 0;
-    height: var(--sheet);
+    height: auto;
+    max-height: 72dvh;
+    padding: calc(100vw * 336 / 1440 + 8px) 4vw
+      max(6px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    pointer-events: auto;
   }
   .mid .picker {
-    top: calc(100dvh - var(--sheet) + 2dvh);
-    max-height: calc(var(--sheet) - 12dvh);
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 0;
+    translate: none;
+    max-height: none;
+    min-height: 0;
+    overflow: auto;
+  }
+  .progress,
+  .back {
+    position: static;
+  }
+  .progress {
+    justify-self: end;
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 14px;
   }
   :is(.panel, .overlay) .paper-content {
+    position: relative;
+    inset: auto;
+    padding: 0 4vw max(4px, env(safe-area-inset-bottom));
+    max-height: calc(72dvh - 2px);
     z-index: 1;
     display: flex;
     flex-direction: column;
@@ -908,7 +957,7 @@ article + article {
     overflow: auto;
     overscroll-behavior: contain;
     min-height: 0;
-    flex: 1;
+    flex: 0 1 auto;
     padding: 4px;
   }
   .scroll[data-more] {
@@ -1016,12 +1065,15 @@ dialog .soon {
   background: radial-gradient(ellipse at top, #506344, #143422 75%) center/cover;
   text-shadow: 0 2px 8px #0008;
 }
+.final-hint .paper-content > :not(.celebration) {
+  visibility: hidden;
+}
 .celebration {
   position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  bottom: 4dvh;
-  padding: 14px 26px;
+  inset: 0 6% 0;
+  display: grid;
+  align-items: center;
+  padding-top: 23%;
   text-align: center;
   font-size: 20px;
   font-weight: 800;
@@ -1130,21 +1182,15 @@ dialog .soon {
     --inset: 0 4% 0;
   }
   .split .group {
-    float: left;
-    width: 36%;
-    height: auto;
-    margin: 4px 14px 4px 0;
+    height: clamp(120px, 75dvh - 455px, 28dvh);
   }
   .split p {
     text-align: left;
   }
   .split .people {
-    clear: both;
     margin-top: 6px;
   }
-  .split .actions {
-    margin-top: 2px;
-  }
+
   .split .copy {
     text-align: center;
   }
@@ -1159,16 +1205,6 @@ dialog .soon {
   dialog :is(video, iframe, .soon) {
     width: 100%;
     border-radius: 0;
-  }
-  .celebration {
-    inset: auto 0 0;
-    height: var(--sheet);
-    translate: none;
-    padding-top: 10dvh;
-  }
-  .celebration span {
-    position: relative;
-    z-index: 1;
   }
   .panel,
   .overlay,
@@ -1205,11 +1241,8 @@ dialog .soon {
     margin-bottom: 6px;
   }
   .room.split {
-    --sheet: 70dvh;
-  }
-  .room.split .world {
-    top: var(--bar);
-    height: calc(100dvh - var(--sheet) - var(--bar));
+    padding-top: var(--bar);
+    --team-y: 26%;
   }
   .split .copy {
     text-align: center;
@@ -1228,6 +1261,7 @@ dialog .soon {
     --inset: 7% 7% 2%;
   }
   .split .people img {
+    width: min(100%, 8dvh);
     display: block;
     margin: 0 auto 5px;
   }
@@ -1242,20 +1276,15 @@ dialog .soon {
     gap: 0;
   }
   .split .group {
-    float: left;
-    width: 32%;
-    height: auto;
-    margin: 3px 10px 0 0;
+    height: clamp(96px, 30dvh - 146px, 18dvh);
   }
-  .split .actions {
-    margin-top: 0;
-  }
+
   .split p {
     margin: 2px 0;
     text-align: left;
   }
-  .room.split .panel {
-    --inset: 0 2vw 3px;
+  .room.split .paper-content {
+    padding-inline: 2vw;
   }
   .split .people {
     grid-template-columns: 1fr 1fr 1fr 1.65fr 1.25fr;
@@ -1271,10 +1300,86 @@ dialog .soon {
   .house-sheet .garland {
     display: none;
   }
+  .house-sheet {
+    display: flex;
+    align-items: center;
+    padding-inline: 2vw;
+  }
+  .house-sheet .picker {
+    inset: auto auto 50% 50%;
+    width: 52%;
+    padding: 0;
+    translate: -50% 50%;
+  }
+  .house-sheet .grid {
+    display: none;
+  }
+  .house-sheet .back,
+  .house-sheet .progress {
+    position: static;
+  }
+  .house-sheet .progress {
+    order: 1;
+    margin-left: auto;
+  }
 }
 @media (max-width: 768px) {
-  .mid .picker {
-    top: calc(100dvh - var(--sheet) + 100vw * 336 / 1440);
-    max-height: calc(var(--sheet) - 100vw * 336 / 1440 - 10dvh);
+  .preview,
+  .hotspot {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ball::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    width: 44px;
+    height: 44px;
+  }
+}
+.split .actions {
+  flex-direction: row;
+  white-space: nowrap;
+  gap: 8px;
+  margin-block: 4px;
+}
+.split .actions .pill {
+  flex: 1;
+}
+@media (width > 768px) {
+  .split h2 {
+    font-size: min(37px, 2.45vw);
+  }
+
+  .split .copy {
+    line-height: 1.2;
+  }
+}
+@media (max-width: 768px) {
+  .split h2 {
+    font-size: min(29px, 5.55vw);
+  }
+  .split .copy {
+    letter-spacing: -0.015em;
+  }
+  .split .actions button {
+    font-size: 15px;
+  }
+  .split .actions .pill {
+    white-space: normal;
+  }
+  .split .actions button:not(.pill) {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 768px) and (max-height: 550px) {
+  :is(.panel, .overlay) .paper-content {
+    overflow: auto;
+  }
+  :is(.panel, .overlay) .scroll {
+    flex: none;
+    overflow: visible;
   }
 }

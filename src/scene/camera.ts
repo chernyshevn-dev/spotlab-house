@@ -61,7 +61,12 @@ function play(node: Element, frames: Keyframe[], duration: number) {
 }
 
 // Match the painted frames independently of the larger interactive hotspots.
-function windowZoom(world: HTMLElement, close: Element, pane: Pane) {
+function windowZoom(
+  world: HTMLElement,
+  close: Element,
+  pane: Pane,
+  mobile: boolean,
+) {
   const mid = world.getBoundingClientRect();
   const view = close.getBoundingClientRect();
   const { width, height } = assets.facade;
@@ -81,7 +86,7 @@ function windowZoom(world: HTMLElement, close: Element, pane: Pane) {
   // Crop at the inner edges of the jambs. Slide the painted sides over
   // the glass, keeping the people and the facade on the same uniform zoom.
   const inset = (w * sx - (cw * cover) / scale) / 2;
-  const sides = [1, -1].map((sign) => {
+  const sides = (mobile ? [] : [1, -1]).map((sign) => {
     const strip = document.createElement("div");
     const frameWidth = w * sx;
     const frameHeight = h * sy;
@@ -119,12 +124,16 @@ function treeZoom(world: Element, treeBox: Element) {
   const { left, top, width, height } = world.getBoundingClientRect();
   const { x, y, w, h } = tree.bbox;
   const target = treeBox.getBoundingClientRect();
-  const dx = target.left + target.width / 2 - left - (width * (x + w / 2)) / 100;
-  const dy = target.top + target.height / 2 - top - (height * (y + h / 2)) / 100;
-  const scale = 0.9 * Math.min(
-    target.width / ((width * w) / 100),
-    Math.min(target.height, innerHeight) / ((height * h) / 100),
-  );
+  const dx =
+    target.left + target.width / 2 - left - (width * (x + w / 2)) / 100;
+  const dy =
+    target.top + target.height / 2 - top - (height * (y + h / 2)) / 100;
+  const scale =
+    0.9 *
+    Math.min(
+      target.width / ((width * w) / 100),
+      Math.min(target.height, innerHeight) / ((height * h) / 100),
+    );
   return {
     transformOrigin: x + w / 2 + "% " + (y + h / 2) + "%",
     transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")",
@@ -193,7 +202,12 @@ export async function transition(
       const world = start.querySelector<HTMLElement>(".world")!;
       let target;
       if (detail.kind === "window") {
-        const zoom = windowZoom(world, end.querySelector(".world")!, detail.pane);
+        const zoom = windowZoom(
+          world,
+          end.querySelector(".world")!,
+          detail.pane,
+          mobile,
+        );
         target = zoom.target;
         for (const { strip, shift } of zoom.sides) {
           strips.push(strip);
@@ -215,6 +229,13 @@ export async function transition(
         target = treeZoom(world, end.querySelector(".tree-box")!);
       }
       motion(world, { ...target, transform: "none" }, target, duration);
+    }
+    if (
+      mobile &&
+      !windowCut &&
+      (from.kind === "window" || to.kind === "window")
+    ) {
+      fade = 80;
     }
     const overlay = outgoing.querySelector(".overlay");
     if (overlay && !mobile)

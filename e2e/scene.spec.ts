@@ -22,6 +22,25 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   });
   await openScene(page);
   await page.evaluate(() => document.fonts.ready);
+  const title = "Дом, в котором есть место добру — SPOT LAB";
+  await expect(page).toHaveTitle(title);
+  for (const [property, value] of Object.entries({
+    "og:title": title,
+    "og:description": site.hero.lead[0],
+    "og:locale": "ru_RU",
+    "og:type": "website",
+    "og:image":
+      "https://chernyshevn-dev.github.io/spotlab-house/assets/r15/wide-day.webp",
+  })) {
+    await expect(page.locator(`meta[property="${property}"]`)).toHaveAttribute(
+      "content",
+      value,
+    );
+  }
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
   const header = () =>
     page
       .locator("header")
@@ -41,7 +60,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     await expect(panel).toHaveCSS("backdrop-filter", /blur/);
     await expect(panel).toHaveCSS("background-image", "none");
     if (mobile && wide) {
-      expect(rect.height).toBeGreaterThanOrEqual(viewport!.height / 2);
+      expect(rect.height).toBeLessThanOrEqual(viewport!.height * 0.72);
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
       await expect(panel).toHaveCSS("overflow", "hidden");
@@ -140,7 +159,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           "background-color",
           /rgb\(63, 68, 48\)|rgb\(48, 53, 34\)/,
         );
-        expect((await primary.boundingBox())!.width).toBeCloseTo(
+        const row = (await panel.locator(".group").count())
+          ? panel.locator(".actions")
+          : primary;
+        expect((await row.boundingBox())!.width).toBeCloseTo(
           await panel.locator(".paper-content").evaluate((el) => {
             const style = getComputedStyle(el);
             return (
@@ -166,9 +188,55 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         ".copy, .eyebrow, h1, h2, h3, p, img, .logo, .pill, .actions, .grid, .partners, .people, small",
       );
       for (const rect of await blocks.evaluateAll((nodes) =>
-        nodes.flatMap((node) => Array.from(node.getClientRects(), (r) => r.top)),
+        nodes.flatMap((node) =>
+          Array.from(node.getClientRects(), (r) => r.top),
+        ),
       ))
         expect(rect).toBeGreaterThanOrEqual(band.y + band.height - 0.1);
+    }
+    if (mobile) {
+      const frame = page.locator("." + name);
+      const sheet = frame.locator(".panel, .overlay, .house-sheet");
+      const bounds = (await sheet.boundingBox())!;
+      expect(bounds.height).toBeLessThanOrEqual(viewport!.height * 0.72);
+      if (name === "room") {
+        const art = (await frame.locator(".world").boundingBox())!;
+        expect(art.y + art.height).toBeCloseTo(bounds.y, 0);
+      }
+      const copy = (await sheet.locator(".copy,.grid").boundingBox())!;
+      const buttons = await sheet
+        .locator(
+          ".actions, .fund-links:visible, .paper-content > button, .back",
+        )
+        .all();
+      const first = (await buttons[0].boundingBox())!;
+      expect(first.y - copy.y - copy.height).toBeLessThan(30);
+      for (const target of await frame
+        .locator("button:visible, a:visible")
+        .all()) {
+        const rect = (await target.boundingBox())!;
+        if (Math.min(rect.width, rect.height) < 44) {
+          expect(
+            await target.evaluate((el) => {
+              const style = getComputedStyle(el, "::before");
+              return Math.min(
+                parseFloat(style.width),
+                parseFloat(style.height),
+              );
+            }),
+          ).toBeGreaterThanOrEqual(44);
+        }
+      }
+    }
+    if (name === "room") {
+      const links = page.locator(".room a:visible");
+      await expect(links).toHaveCount(await page.locator("article").count());
+      for (const link of await links.all()) {
+        await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
     }
     const split = await page.locator(".split").count();
     if (split) {
@@ -179,6 +247,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         "Татьяна Жемчужникова",
         "Любовь Генриховна",
       ]);
+      const group = (await page.locator(".group").boundingBox())!;
+      const text = (await page.locator(".split p").first().boundingBox())!;
+      expect(text.y).toBeGreaterThanOrEqual(group.y + group.height - 0.1);
       const art = (await page.locator(".split .world").boundingBox())!;
       const photos = (await page.locator(".split .panel").boundingBox())!;
       if (mobile) expect(art.y + art.height).toBeCloseTo(photos.y, 0);
@@ -384,6 +455,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     await state("room");
   }
   await expect(page.locator(".group")).toBeVisible();
+  await expect(
+    page.getByText(site.ui.nextHouse, { exact: true }),
+  ).toBeVisible();
   await page.getByText(site.ui.back).click();
   const night = page.locator(".night");
   await night.waitFor({ timeout: 10000 });
@@ -434,18 +508,18 @@ test("reduced motion, navigation and remaining rooms", async ({ page }) => {
   await expect(page.getByText(site.house.hint)).toBeVisible();
   await page.locator(".hotspot").nth(1).click();
   for (const count of [1, 1, 2, 0]) {
-    await expect(page.locator(".panel")).toBeVisible();
+    await expect(page.locator(".frame:not([inert]) .panel")).toBeVisible();
     await expect(page.locator("article a")).toHaveCount(count);
     if (count) await page.getByText(site.ui.next).click();
   }
   await expect(page.locator(".group")).toBeVisible();
-  await page.getByText(site.ui.next).click();
+  await page.getByText(site.ui.nextTree).click();
   await expect(page.locator(".tree .panel")).toBeVisible();
   await page.getByText(site.ui.back).click();
   await expect(page.locator(".progress")).toHaveText("5 из 6");
   await expect(page.locator(".night")).toHaveCount(0);
   await page.locator(".hotspot").first().click();
-  await expect(page.locator(".room .panel")).toBeVisible();
+  await expect(page.locator(".room:not([inert]) .panel")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: site.final.title }),
@@ -567,13 +641,15 @@ test("video in every scene and continuous route to night", async ({
     await expect(scene).toHaveAttribute("aria-busy", "false", {
       timeout: 10000,
     });
-    await expect(page.locator(".room .panel")).toBeVisible();
+    await expect(page.locator(".room:not([inert]) .panel")).toBeVisible();
     await expect(page.locator(".room .world")).toHaveCSS(
       "background-image",
       new RegExp(room.id + ".webp"),
     );
     await checkVideo("room");
-    await page.getByText(site.ui.next).click();
+    await page
+      .getByText(room.id === "team" ? site.ui.nextTree : site.ui.next)
+      .click();
   }
   await expect(page.locator(".tree .panel")).toBeVisible();
   await expect(scene).toHaveAttribute("aria-busy", "false");
