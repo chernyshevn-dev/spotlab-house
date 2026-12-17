@@ -1,10 +1,11 @@
 {
   "_note": "Все пути к картинкам здесь. Новый арт студии подменяется заменой файла или пути, код не трогаем.",
-  "panelGarland": "",
+  "panelGarland": "assets/r15/plate-decor-1440.webp",
+  "panelGarlandMobile": "assets/r15/plate-decor-390.webp",
   "panelCorner": "",
   "facade": {
-    "wide": "assets/v14/facade/wide-day.webp",
-    "mid": "assets/v14/facade/mid-day.webp",
+    "wide": "assets/r15/wide-day.webp",
+    "mid": "assets/r15/mid-day.webp",
     "width": 1440,
     "height": 900,
     "wideSize": {
@@ -35,11 +36,11 @@
     "wideAspect": "2 / 1"
   },
   "tree": {
-    "close": "assets/v14/tree/tree-close-v4.webp",
+    "close": "assets/r15/tree-close-v4.webp",
     "treeBox": { "x": 34.0, "y": 7.0, "w": 62.0, "h": 88.2 }
   },
   "final": {
-    "image": "assets/v14/final/night.webp",
+    "image": "assets/r15/night.webp",
     "nightGrade": false
   },
   "logos": {
@@ -56,7 +57,7 @@
   },
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {
-    "dark": "assets/v14/windows-light/dark.webp",
+    "dark": "assets/r15/dark.webp",
     "lit": {
       "elderly": "assets/v14/windows-light/lit-elderly.webp",
       "kids": "assets/v14/windows-light/lit-kids.webp",

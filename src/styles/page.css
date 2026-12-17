@@ -339,15 +339,20 @@ body:has(.stage[aria-busy="true"]) nav {
   pointer-events: none;
   top: 0;
   right: 0;
-  height: 100%;
-  max-height: var(--decor-height, min(5%, 3dvh));
   background: right top / contain no-repeat;
 }
 .garland {
   width: 100%;
-  background-size: 100% 100%;
+  aspect-ratio: 1440 / 336;
+  background-image: var(--garland);
+}
+@media (max-width: 700px) {
+  .garland {
+    background-image: var(--garland-mobile);
+  }
 }
 .corner {
+  height: min(5%, 3dvh);
   width: 25%;
 }
 .paper-content {
@@ -438,7 +443,15 @@ body:has(.stage[aria-busy="true"]) nav {
   height: calc(100% * var(--crop-h));
 }
 /* Blend the full mid plates into the wider sky and street. */
-.wide :is(.dark, .all-lit) {
+.all-lit {
+  mask-size: 100% 100%;
+}
+/* The decorated balcony rail starts at y=531 on the 900px MID plate. */
+.light,
+.all-lit {
+  clip-path: inset(0 0 41%);
+}
+.wide .dark {
   mask-image:
     linear-gradient(to right, transparent, black 8%, black 92%, transparent),
     linear-gradient(transparent, black 10%, black 90%, transparent);
@@ -827,9 +840,12 @@ article + article {
   pointer-events: none;
 }
 @media (max-width: 768px) {
-  .stage,
-  .tree {
+  .stage {
     --sheet: 58dvh;
+  }
+  .room:has(article + article),
+  .tree {
+    --sheet: 65dvh;
   }
   .overlay,
   .room[data-side] .panel,
@@ -1111,8 +1127,23 @@ dialog .soon {
     width: 48vw;
     height: calc(100dvh - var(--bar));
     right: 0;
-    --inset: 2% 5% 0;
-    --decor-height: 2%;
+    --inset: 0 4% 0;
+  }
+  .split .group {
+    float: left;
+    width: 36%;
+    height: auto;
+    margin: 4px 14px 4px 0;
+  }
+  .split p {
+    text-align: left;
+  }
+  .split .people {
+    clear: both;
+    margin-top: 6px;
+  }
+  .split .actions {
+    margin-top: 2px;
   }
   .split .copy {
     text-align: center;
@@ -1174,11 +1205,11 @@ dialog .soon {
     margin-bottom: 6px;
   }
   .room.split {
-    --sheet: 65dvh;
+    --sheet: 70dvh;
   }
   .room.split .world {
     top: var(--bar);
-    height: calc(35dvh - var(--bar));
+    height: calc(100dvh - var(--sheet) - var(--bar));
   }
   .split .copy {
     text-align: center;
@@ -1186,10 +1217,10 @@ dialog .soon {
   }
   .people {
     font-size: 12px;
-    margin-top: 8px;
+    margin-top: 4px;
   }
   .people img {
-    width: min(100%, 7dvh);
+    width: min(100%, 6dvh);
   }
 }
 @media (width > 768px) {
@@ -1212,19 +1243,38 @@ dialog .soon {
   }
   .split .group {
     float: left;
-    width: 40%;
+    width: 32%;
     height: auto;
     margin: 3px 10px 0 0;
   }
+  .split .actions {
+    margin-top: 0;
+  }
   .split p {
+    margin: 2px 0;
     text-align: left;
   }
   .room.split .panel {
-    --decor-height: 4%;
-    --inset: 4% 3vw 3px;
+    --inset: 0 2vw 3px;
   }
   .split .people {
     grid-template-columns: 1fr 1fr 1fr 1.65fr 1.25fr;
     gap: 1px;
+  }
+}
+
+.paper .garland ~ .paper-content {
+  top: 0;
+  padding-top: calc(100% * 336 / 1440 + 2px);
+}
+@media (width > 768px) {
+  .house-sheet .garland {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  .mid .picker {
+    top: calc(100dvh - var(--sheet) + 100vw * 336 / 1440);
+    max-height: calc(var(--sheet) - 100vw * 336 / 1440 - 10dvh);
   }
 }

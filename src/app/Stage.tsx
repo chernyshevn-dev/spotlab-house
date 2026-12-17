@@ -61,7 +61,12 @@ function PanelDecor() {
         <span
           aria-hidden="true"
           className="garland"
-          style={image(assets.panelGarland)}
+          style={
+            {
+              "--garland": image(assets.panelGarland).backgroundImage,
+              "--garland-mobile": image(assets.panelGarlandMobile).backgroundImage,
+            } as CSSProperties
+          }
         />
       )}
       {assets.panelCorner && (
@@ -246,6 +251,13 @@ const navigation: [string, Shot][] = [
   [site.nav.tree, { kind: "tree" }],
 ];
 const lights = assets.windowLight;
+// The halo plate includes the old facade. Keep only the lit window pixels.
+const haloStyle = {
+  ...image(lights.allLit),
+  maskImage: Object.values(lights.lit)
+    .map((path) => image(path).backgroundImage)
+    .join(", "),
+};
 
 export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const stage = useRef<HTMLElement>(null);
@@ -460,7 +472,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           );
         })}
         {allLit && (
-          <div className="layer all-lit" style={image(lights.allLit)} />
+          <div className="layer all-lit" style={haloStyle} />
         )}
         {interactive && control(tree)}
       </div>
@@ -633,7 +645,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   (show || midSheet) &&
                   midSheet !== "final" && (
                     <>
-                      <div className="paper house-sheet" />
+                      <div className="paper house-sheet">
+                        <PanelDecor />
+                      </div>
                       <div className="picker">
                         <p role="status">{site.house.hint}</p>
                         <div className="grid">

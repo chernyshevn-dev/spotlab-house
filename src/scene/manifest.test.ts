@@ -21,7 +21,7 @@ it("ships the referenced artwork", () => {
     assets.facade.mid,
     assets.tree.close,
     assets.final.image,
-    ...[assets.panelGarland, assets.panelCorner].filter(Boolean),
+    ...[assets.panelGarland, assets.panelGarlandMobile, assets.panelCorner].filter(Boolean),
     ...Object.values(assets.logos),
     team.group.photo,
     ...team.people.map((p) => p.photo),

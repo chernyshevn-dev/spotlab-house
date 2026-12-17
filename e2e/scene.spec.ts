@@ -153,6 +153,23 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         );
       }
     }
+    if (name !== "mid" || mobile) {
+      const frame = page.locator("." + name);
+      const decor = frame.locator(".garland");
+      await expect(decor).toHaveCSS(
+        "background-image",
+        new RegExp(mobile ? assets.panelGarlandMobile : assets.panelGarland),
+      );
+      const band = (await decor.boundingBox())!;
+      expect(band.height).toBeCloseTo((band.width * 336) / 1440, 0);
+      const blocks = frame.locator(
+        ".copy, .eyebrow, h1, h2, h3, p, img, .logo, .pill, .actions, .grid, .partners, .people, small",
+      );
+      for (const rect of await blocks.evaluateAll((nodes) =>
+        nodes.flatMap((node) => Array.from(node.getClientRects(), (r) => r.top)),
+      ))
+        expect(rect).toBeGreaterThanOrEqual(band.y + band.height - 0.1);
+    }
     const split = await page.locator(".split").count();
     if (split) {
       await expect(page.locator("figcaption")).toHaveText([
@@ -309,6 +326,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   if (mobile) await first.tap();
   else await first.press("Enter");
   await expect(page.locator("main")).toHaveAttribute("data-scene", "window");
+  if (process.env.SHOTS)
+    await page.screenshot({ path: `/tmp/scene-${viewport!.width}-window.png` });
   await state("room");
   await expect(page.locator("article a")).toHaveAttribute(
     "href",
