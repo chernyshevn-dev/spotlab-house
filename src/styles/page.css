@@ -584,7 +584,7 @@ nav[data-open="true"] {
 }
 .scroll {
   overflow: auto;
-  scroll-padding-top: 8px;
+  scroll-padding-top: 16px;
 }
 .scroll[data-more] {
   mask-image: linear-gradient(black calc(100% - 16px), transparent);
@@ -611,9 +611,10 @@ article p {
 .logo {
   object-fit: contain;
   background: #f1eee4;
-  border-radius: 8px;
-  padding: 4px;
-  max-height: 36px;
+  border-radius: 10px;
+  padding: 6px;
+  flex: none;
+  width: auto;
 }
 a.pill {
   width: fit-content;
@@ -634,6 +635,21 @@ a.pill {
 .split .panel {
   width: 39vw;
 }
+.team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.panel .team-heading h2 {
+  margin: 0;
+}
+.group-photo {
+  width: min(40%, 22dvh);
+  height: auto;
+  border-radius: 10px;
+}
 .people {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1.6fr 1.25fr;
@@ -642,6 +658,9 @@ a.pill {
   text-align: center;
   font-size: 15px;
   line-height: 1.2;
+}
+figcaption {
+  white-space: pre-line;
 }
 .people img {
   display: block;
@@ -760,7 +779,7 @@ a.pill {
     border-radius: 16px 16px 0 0;
   }
   .overlay .paper-content {
-    padding: 24px;
+    padding: 24px 24px 0;
   }
   .overlay :is(h1, h2) {
     font-size: clamp(30px, 8.5vw, 40px);
@@ -786,7 +805,15 @@ a.pill {
   }
   .grid {
     grid-template-columns: 1fr 1fr;
-    gap: 16px 8px;
+    gap: 8px;
+    grid-auto-rows: 1fr;
+  }
+  .choice {
+    display: flex;
+    flex-direction: column;
+  }
+  .choice::before {
+    top: calc(0.5lh - 3.5px);
   }
   .progress {
     max-width: none;
@@ -800,9 +827,8 @@ a.pill {
     display: block;
     position: absolute;
     inset: auto 0 0;
-    max-height: 56vw;
-    background: center bottom/100% auto no-repeat;
-    mask-image: linear-gradient(transparent, black 50%);
+    background: center bottom/cover no-repeat;
+    mask-image: linear-gradient(transparent, black 24px);
   }
   .room {
     display: flex;
@@ -845,16 +871,24 @@ a.pill {
   .actions .pill {
     padding-inline: 12px 36px;
   }
+  .group-photo {
+    width: 35%;
+  }
+  .split .team-heading h2 {
+    font-size: clamp(20px, 5.5vw, 28px);
+  }
   .split p {
     line-height: 1.35;
     margin: 4px 0;
   }
   .people {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow-wrap: anywhere;
     margin-top: 8px;
   }
   .people img {
-    width: clamp(40px, 6dvh, 64px);
-    height: clamp(40px, 6dvh, 64px);
+    width: clamp(56px, 6.6dvh, 60px);
+    height: clamp(56px, 6.6dvh, 60px);
     object-fit: cover;
   }
 
@@ -904,8 +938,33 @@ a.pill {
   background-size: 600% 100%;
 }
 @media (min-width: 1024px) and (aspect-ratio>6/5) {
+  .thanks {
+    width: min(47vw, 720px);
+  }
+  .thanks .paper-content {
+    padding: clamp(16px, 2.4dvh, 24px);
+    line-height: 1.35;
+  }
+  .thanks h1 {
+    margin-bottom: 8px;
+  }
+  .thanks p {
+    margin-top: 4px;
+  }
+  .thanks .pill {
+    margin-top: 12px;
+  }
+  /* Keep the complete room height and continue the empty wall behind the panel. */
+  .split .backdrop {
+    display: block;
+    top: var(--bar);
+    background-position: right center;
+    background-size: 160% auto;
+  }
   .split .world {
     top: var(--bar);
+    background-size: auto 100%;
+    mask-image: linear-gradient(to right, black 59%, transparent 67%);
     width: 100%;
     height: calc(100% - var(--bar));
     --team-y: 0%;
@@ -918,28 +977,16 @@ a.pill {
   }
 }
 @media (max-width: 1023px), (max-aspect-ratio: 6/5) {
-  .people {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px 0;
-  }
-  figure {
-    grid-column: span 2;
-    width: auto;
-    max-width: none;
-    max-inline-size: 100%;
-  }
-  figure:nth-child(4) {
-    grid-column: 2/4;
-  }
   figcaption {
-    white-space: pre-line;
+    hyphens: auto;
   }
   .room .world {
     background-position-x: var(--mobile-x) !important;
   }
   .split .world {
     --team-y: 0%;
+    background-size: auto 100%;
+    background-position-x: 12% !important;
   }
   .tree .backdrop {
     background-position: right;
@@ -947,7 +994,7 @@ a.pill {
 }
 @media (max-width: 600px) and (max-height: 740px) {
   .panel .paper-content {
-    padding: 8px 12px;
+    padding: 16px 12px 8px;
     gap: 4px;
     max-height: calc(100dvh - var(--bar) - 128px);
   }
@@ -969,17 +1016,13 @@ a.pill {
     gap: 4px;
     margin-top: 4px;
   }
-  .split .people img {
-    width: 36px;
-    height: 36px;
-  }
 }
 @media (max-height: 639px) {
   .overlay .paper-content,
   .house-sheet {
     max-height: calc(100dvh - var(--sheet-top, 100px));
     overflow: auto;
-    scroll-padding-top: 8px;
+    scroll-padding-top: 16px;
   }
 }
 .loading {
@@ -995,7 +1038,6 @@ a.pill {
 
 @media (max-height: 740px) and (max-width: 600px) {
   .split .world {
-    background-size: auto 100%;
     background-position-x: center !important;
   }
   .split .people {

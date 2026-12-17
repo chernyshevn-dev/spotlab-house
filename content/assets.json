@@ -51,8 +51,8 @@
     "nightGrade": false
   },
   "logos": {
-    "nv-fond": "assets/logos/nv-fond.webp",
-    "pechatniki": "assets/logos/pechatniki.webp"
+    "nv-fond": "assets/logos/nv-fond-trim.webp",
+    "pechatniki": "assets/logos/pechatniki-trim.webp"
   },
   "windowsClose": {
     "elderly": "assets/v14/windows/elderly.webp",

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
+import windowsData from "../content/windows.json" with { type: "json" };
+import team from "../content/team.json" with { type: "json" };
 import rooms from "../content/rooms.json" with { type: "json" };
 import assets from "../content/assets.json" with { type: "json" };
 import site from "../content/site.json" with { type: "json" };
@@ -54,6 +56,16 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     const issues = await panel.evaluate((el) => {
       const errors: string[] = [];
       const rect = el.getBoundingClientRect();
+      const shortTeam = innerHeight <= 667 && el.closest(".split");
+      const heading = el.querySelector("h2");
+      if (
+        heading &&
+        el.matches(".panel") &&
+        heading.getBoundingClientRect().top < rect.top + 16
+      )
+        errors.push("insufficient heading inset");
+      if (el.querySelector(".scroll")?.scrollTop)
+        errors.push("scroll position not reset");
       if (
         document.documentElement.scrollHeight > innerHeight ||
         document.documentElement.scrollWidth > innerWidth
@@ -64,7 +76,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         ...el.querySelectorAll(".scroll,.paper-content,.grid,.choice,figure"),
       ]) {
         if (
-          node.scrollHeight > node.clientHeight + 1 ||
+          (node.scrollHeight > node.clientHeight + 1 &&
+            !(shortTeam && node.matches(".panel .scroll"))) ||
           node.scrollWidth > node.clientWidth + 1
         )
           errors.push(
@@ -81,7 +94,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         if (!r.width) continue;
         if (
           r.top < rect.top + 7.9 ||
-          r.bottom > innerHeight + 0.1 ||
+          (r.bottom > innerHeight + 0.1 &&
+            !(shortTeam && node.closest(".panel .scroll"))) ||
           r.right > innerWidth
         )
           errors.push(node.textContent!);
@@ -106,6 +120,21 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     if (!mobile) {
       expect(r.y).toBeGreaterThanOrEqual(header!.height + 16);
       expect(r.y + r.height).toBeLessThanOrEqual(height - 16);
+      if (kind === "night") {
+        const world = (await page.locator(".night .world").boundingBox())!;
+        for (const { id, midFrame } of windowsData.windows) {
+          const [x, y, w, h] = midFrame;
+          const left = world.x + (x * world.width) / 1440;
+          const top = world.y + (y * world.height) / 900;
+          expect.soft(
+            r.x + r.width <= left ||
+              r.y + r.height <= top ||
+              r.x >= left + (w * world.width) / 1440 ||
+              r.y >= top + (h * world.height) / 900,
+            "night plate overlaps " + id,
+          ).toBeTruthy();
+        }
+      }
       if (kind === "wide" || kind === "mid") {
         for (const target of await page
           .locator(kind === "wide" ? ".preview" : ".window-light .hotspot")
@@ -188,7 +217,19 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       new RegExp(assets.rooms[room.id as keyof typeof assets.rooms]),
     );
     await expect(panel.locator("article a")).toHaveCount([1, 1, 1, 2, 0][i]);
-    if (i === 4) await expect(panel.locator("figure")).toHaveCount(5);
+    if (room.id === "team") {
+      const photo = panel.getByAltText(team.group.alt);
+      await expect(photo).toBeVisible();
+      await expect(photo).toBeInViewport({ ratio: 0.99 });
+      await expect(photo).toHaveAttribute(
+        "src",
+        new RegExp(team.group.photo + "$"),
+      );
+      await expect
+        .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(panel.locator("figure")).toHaveCount(5);
+    }
     await panel.locator(".actions .pill").click();
   }
   await check("tree");

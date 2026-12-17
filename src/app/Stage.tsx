@@ -209,7 +209,21 @@ function Room({ pane }: { pane: Pane }) {
         {pane.detail.title}
         {!pane.detail.title.includes(pane.label) && " · " + pane.label}
       </div>
-      <h2>{pane.detail.slogan}</h2>
+      {pane.id === "team" ? (
+        <div className="team-heading">
+          <h2>{pane.detail.slogan}</h2>
+          <Image
+            className="group-photo"
+            src={asset(team.group.photo)}
+            alt={team.group.alt}
+            width={1600}
+            height={1067}
+            loading="eager"
+          />
+        </div>
+      ) : (
+        <h2>{pane.detail.slogan}</h2>
+      )}
       {pane.funds.map((fund) => (
         <article key={fund.id}>
           <h3>
@@ -220,8 +234,8 @@ function Room({ pane }: { pane: Pane }) {
                 src={asset(
                   assets.logos[fund.logo as keyof typeof assets.logos],
                 )}
-                width={64}
-                height={36}
+                width={56}
+                height={56}
                 alt=""
               />
             )}
@@ -245,7 +259,12 @@ function Room({ pane }: { pane: Pane }) {
                   width={96}
                   height={120}
                 />
-                <figcaption>{person.name.replace(" ", "\n")}</figcaption>
+                <figcaption>
+                  {person.name
+                    .replace(" ", "\n")
+                    .replace("Жемчужникова", "Жемчуж\u00adникова")
+                    .replace("Генриховна", "Генри\u00adховна")}
+                </figcaption>
               </figure>
             ))}
           </div>
@@ -482,7 +501,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const finalPanel = (
     <Panel spruce="night" className="overlay thanks">
       <ScrollText>
-        <h2>{site.final.title}</h2>
+        <h1>{site.final.title}</h1>
         <p>{site.final.text}</p>
         <p>{site.final.closing}</p>
       </ScrollText>
