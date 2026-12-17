@@ -297,32 +297,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
-  // Measure both ends of the approach before moving the camera. The MID
-  // picker stays laid out even while hidden or during a window zoom.
-  useLayoutEffect(() => {
-    const root = stage.current!;
-    const observer = new ResizeObserver(measure);
-    const sheets = root.querySelectorAll(
-      ".intro, .house-sheet, .thanks, .final-hint",
-    );
-    function measure() {
-      for (const sheet of sheets) {
-        const name = sheet.matches(".intro")
-          ? "wide"
-          : sheet.matches(".house-sheet")
-            ? "mid"
-            : "night";
-        root.style.setProperty(
-          `--${name}-sheet`,
-          sheet.getBoundingClientRect().height + "px",
-        );
-      }
-    }
-    measure();
-    sheets.forEach((sheet) => observer.observe(sheet, { box: "border-box" }));
-    return () => observer.disconnect();
-  }, [shot, next, sheetTransition]);
-
   async function go(to: Shot) {
     if (locked.current) return;
     const finale =
@@ -591,7 +565,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         aria-busy={busy}
         data-scene={shot.kind}
         data-approach={approach}
-        data-final={sheetTransition === "final"}
         style={facadeStyle}
         onTouchStart={(e) => {
           const target = e.target as Element;

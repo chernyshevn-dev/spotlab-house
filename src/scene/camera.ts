@@ -83,9 +83,6 @@ function windowZoom(
   const dy = targetY + (ch * cover) / 2 - mid.top - centerY;
   const scale = (ch * cover) / (h * sy);
 
-  // Undo the mobile plate's vertical fit at the close-up endpoint.
-  const scaleX = mobile ? (scale * sy) / sx : scale;
-
   // Crop at the inner edges of the jambs. Slide the painted sides over
   // the glass, keeping the people and the facade on the same uniform zoom.
   const inset = (w * sx - (cw * cover) / scale) / 2;
@@ -118,7 +115,7 @@ function windowZoom(
     sides,
     target: {
       transformOrigin: `${centerX}px ${centerY}px`,
-      transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scale})`,
+      transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
     },
   };
 }
@@ -249,19 +246,6 @@ export async function transition(
           400,
         ),
       );
-  }
-  if (
-    from.kind === "night" &&
-    to.kind === "mid" &&
-    matchMedia("(max-width: 768px)").matches
-  ) {
-    const worlds = [outgoing, incoming].map((frame) =>
-      frame.querySelector(".world")!,
-    );
-    const heights = worlds.map((world) => ({
-      height: getComputedStyle(world).height,
-    }));
-    for (const world of worlds) animations.push(play(world, heights, duration));
   }
   const first =
     to.kind === "mid" || (to.kind === "window" && from.kind === "room");

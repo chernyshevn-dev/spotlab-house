@@ -367,7 +367,7 @@ body:has(.stage[aria-busy="true"]) nav {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-@media (aspect-ratio > 6/5) and (width > 700px) {
+@media (aspect-ratio > 6/5) and (width > 768px) {
   nav.paper {
     background: none;
     border: 0;
@@ -701,7 +701,7 @@ article {
   }
 }
 
-@media (max-aspect-ratio: 6/5), (max-width: 700px) {
+@media (max-aspect-ratio: 6/5), (max-width: 768px) {
   body {
     --bar: 56px;
   }
@@ -740,16 +740,14 @@ article {
   .backdrop {
     display: block;
   }
-  .wide,
-  .mid,
-  .night {
+  .stage {
     --scene: min(76.22vw, 40dvh);
+    --sheet-top: calc(var(--bar) + var(--scene) - 1px);
   }
   .wide .world,
   .mid .world,
   .night .world {
     top: var(--bar);
-    height: var(--scene);
     width: calc(var(--scene) * 1.6);
     left: min(100vw - var(--scene) * 1.6, 50vw - var(--scene) * 0.8);
   }
@@ -761,6 +759,8 @@ article {
         calc(var(--pan-x) / var(--zoom-x))
     );
   }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 700px) {
   .window .world {
     width: var(--close-width);
     height: auto;
@@ -800,6 +800,8 @@ article {
     left: 0;
     translate: none;
   }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 768px) {
   .picker {
     left: 5vw;
     width: 90vw;
@@ -861,38 +863,15 @@ article {
   pointer-events: auto;
 }
 @media (max-width: 768px) {
-  /* Keep the original horizontal crop and size all plates together. */
-  .stage {
-    --sheet-height: var(--mid-sheet);
-  }
-  .stage[data-approach="true"] {
-    --sheet-height: calc(
-      var(--wide-sheet) + (var(--mid-sheet) - var(--wide-sheet)) * var(--progress)
-    );
-  }
-  .stage[data-final="true"],
-  .night {
-    --sheet-height: var(--night-sheet);
-  }
-  /* Crossfade the sheets with their frames, keeping their top edges together. */
+  /* The sheets share a fixed edge throughout the camera move. */
   [data-approach="true"] .intro {
     opacity: 1;
-    translate: 0 calc(var(--wide-sheet) - var(--sheet-height));
   }
   [data-approach="true"] .intro .paper-content {
     opacity: clamp(0, (0.65 - var(--progress)) / 0.3, 1);
   }
   [data-approach="true"] .house-sheet {
     visibility: visible;
-    translate: 0 calc(var(--mid-sheet) - var(--sheet-height));
-  }
-  :is(.wide, .mid, .night) .world {
-    top: var(--bar);
-    --plate-width: calc(min(76.22vw, 40dvh) * 1.6);
-    width: var(--plate-width);
-    left: min(100vw - var(--plate-width), 50vw - var(--plate-width) / 2);
-    height: calc(100dvh - var(--bar) - var(--sheet-height, 58dvh) + 8px);
-    background-size: 100% 100%;
   }
   .room {
     display: flex;
@@ -947,10 +926,16 @@ article {
   .thanks {
     animation: none;
   }
+  .overlay {
+    top: var(--sheet-top);
+  }
+  .overlay.paper .paper-content {
+    max-height: calc(100dvh - var(--sheet-top) - 2px);
+  }
   .house-sheet {
-    inset: auto 0 0;
+    inset: var(--sheet-top) 0 0;
     height: auto;
-    max-height: 72dvh;
+    align-content: start;
     padding: calc(100vw * 336 / 1440 + 8px) 4vw
       max(6px, env(safe-area-inset-bottom));
     display: grid;
@@ -959,6 +944,7 @@ article {
     pointer-events: auto;
   }
   .mid .picker {
+    align-self: stretch;
     position: static;
     grid-column: 1 / -1;
     width: auto;
@@ -1417,5 +1403,19 @@ dialog .soon {
   :is(.panel, .overlay) .scroll {
     flex: none;
     overflow: visible;
+  }
+}
+
+/* On short landscape screens the garland alone can fill the sheet. */
+@media (max-width: 768px) and (orientation: landscape) {
+  :is(.overlay, .house-sheet) .garland {
+    display: none;
+  }
+  .overlay .garland ~ .paper-content,
+  .house-sheet {
+    padding-top: 8px;
+  }
+  .overlay .paper-content {
+    overflow: auto;
   }
 }

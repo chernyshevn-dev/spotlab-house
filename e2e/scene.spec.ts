@@ -268,7 +268,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         .locator("." + name + " :is(.panel,.overlay,.house-sheet)")
         .boundingBox())!;
       const gap = panel.y - scene.y - scene.height;
-      if (process.env.SHOTS) console.log(name, "gap", gap);
+      if (["wide", "mid", "night"].includes(name)) {
+        const ratio = scene.width / scene.height;
+        if (process.env.SHOTS) console.log(name, { ratio, gap });
+        expect(Math.abs(ratio - 1.6)).toBeLessThanOrEqual(0.01);
+        expect(panel.y + panel.height).toBeCloseTo(viewport!.height, 1);
+      }
       expect(gap).toBeLessThanOrEqual(0);
     }
     if (name === "room" && !mobile && !split) {
@@ -386,12 +391,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   const midBox = (await page.locator(".mid .world").boundingBox())!;
   const checkFraming = async (selector: string) => {
     const rect = (await page.locator(selector).boundingBox())!;
-    const reference =
-      mobile && selector.includes("night")
-        ? (await page.locator(".mid .world").boundingBox())!
-        : midBox;
     for (const key of ["x", "y", "width", "height"] as const)
-      expect(Math.abs(rect[key] - reference[key])).toBeLessThan(0.01);
+      expect(Math.abs(rect[key] - midBox[key])).toBeLessThan(0.01);
   };
   const light = page.locator(".mid .light").first();
   const first = page.locator(".hotspot").first();
