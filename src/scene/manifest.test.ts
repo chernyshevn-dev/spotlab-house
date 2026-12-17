@@ -22,7 +22,11 @@ it("ships the referenced artwork", () => {
     assets.tree.close,
     assets.final.image,
     ...Object.values(assets.sheetSpruce).filter(Boolean),
-    ...[assets.panelGarland, assets.panelGarlandMobile, assets.panelCorner].filter(Boolean),
+    ...[
+      assets.panelGarland,
+      assets.panelGarlandMobile,
+      assets.panelDecor,
+    ].filter(Boolean),
     ...Object.values(assets.logos),
     team.group.photo,
     ...team.people.map((p) => p.photo),
@@ -38,14 +42,9 @@ import { mid, wide, route, type Shot } from "./camera";
 it("travels through the matching window in both directions", () => {
   for (const pane of panes) {
     const room: Shot = { kind: "room", pane };
-    const close = { kind: "window", pane };
-    expect(route(mid, room)).toEqual([close, room]);
-    expect(route(room, mid)).toEqual([close, mid]);
-    expect(route(room, { kind: "night" })).toEqual([
-      close,
-      mid,
-      { kind: "night" },
-    ]);
+    expect(route(mid, room)).toEqual([room]);
+    expect(route(room, mid)).toEqual([mid]);
+    expect(route(room, { kind: "night" })).toEqual([mid, { kind: "night" }]);
   }
   expect(route(wide, { kind: "tree" })).toEqual([mid, { kind: "tree" }]);
 });

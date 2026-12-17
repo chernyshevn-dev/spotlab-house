@@ -30,29 +30,13 @@ import {
 } from "../scene/camera";
 
 const { midInWide, wideFocus } = assets.facade;
-function windowCamera({ closeFrame: [x, y, w, h] }: Pane) {
-  const { width, height } = assets.facade;
-  return {
-    "--close-width": `min(${(92 * width) / w}vw, calc((100dvh - var(--bar)) * ${(0.94 * width) / h}))`,
-    "--close-x": `-${((x + w / 2) * 100) / width}%`,
-    "--close-y": `-${((y + h / 2) * 100) / height}%`,
-  } as CSSProperties;
-}
-
 const { treeBox } = assets.tree;
 const treeCamera = {
-  "--vertical-aspect": assets.panels.verticalAspect,
-  "--wide-aspect": assets.panels.wideAspect,
   "--tree-width": treeBox.w / 100,
   "--tree-height": treeBox.h / 100,
   "--tree-left": treeBox.x / 100,
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
   "--center-y": (treeBox.y + treeBox.h / 2) / 100,
-} as CSSProperties;
-
-const paper = {
-  "--vertical-aspect": assets.panels.verticalAspect,
-  "--wide-aspect": assets.panels.wideAspect,
 } as CSSProperties;
 
 function SheetSpruce({ variant }: { variant: "day" | "night" }) {
@@ -77,7 +61,7 @@ function SheetSpruce({ variant }: { variant: "day" | "night" }) {
     };
     const observer = new ResizeObserver(update);
     observer.observe(sheet);
-    content.forEach(el => observer.observe(el));
+    content.forEach((el) => observer.observe(el));
     update();
     return () => observer.disconnect();
   }, []);
@@ -98,30 +82,13 @@ function SheetSpruce({ variant }: { variant: "day" | "night" }) {
 }
 
 function PanelDecor() {
-  return (
-    <>
-      {assets.panelGarland && (
-        <span
-          aria-hidden="true"
-          className="garland"
-          style={
-            {
-              "--garland": image(assets.panelGarland).backgroundImage,
-              "--garland-mobile": image(assets.panelGarlandMobile)
-                .backgroundImage,
-            } as CSSProperties
-          }
-        />
-      )}
-      {assets.panelCorner && (
-        <span
-          aria-hidden="true"
-          className="corner"
-          style={image(assets.panelCorner)}
-        />
-      )}
-    </>
-  );
+  return assets.panelDecor ? (
+    <span
+      aria-hidden="true"
+      className="panel-decor"
+      style={image(assets.panelDecor)}
+    />
+  ) : null;
 }
 
 function Panel({
@@ -156,7 +123,7 @@ function Panel({
   }, []);
   const Content = Tag === "p" ? "span" : "div";
   return (
-    <Tag {...props} className={"paper " + className} style={paper}>
+    <Tag {...props} className={"paper " + className}>
       {spruce && <SheetSpruce variant={spruce} />}
       {Tag !== "nav" && <PanelDecor />}
       <Content ref={content} className="paper-content">
@@ -176,6 +143,13 @@ const facadeStyle = {
 const { tree } = windowsData;
 const teamRoom = panes.find((p) => p.id === "team")!;
 const rooms = [...panes.filter((p) => p !== teamRoom), teamRoom];
+const mobileFocus: Record<string, number> = {
+  elderly: 7,
+  kids: 84,
+  special: 88,
+  animals: 0,
+  team: 0,
+};
 const stops = [...rooms, tree];
 const { partners } = partnersData;
 const ornaments = treeData.ornaments.map(({ x, y, d }, i) => {
@@ -187,13 +161,7 @@ function warm(path: string) {
   void preload(path).catch(() => {});
 }
 
-function FundLink({
-  fund,
-  named,
-}: {
-  fund: Pane["funds"][number];
-  named?: boolean;
-}) {
+function FundLink({ fund }: { fund: Pane["funds"][number] }) {
   return (
     <a
       className="pill"
@@ -201,7 +169,7 @@ function FundLink({
       target="_blank"
       rel="noopener noreferrer"
     >
-      {named ? fund.name : site.ui.help}
+      {site.ui.help}
     </a>
   );
 }
@@ -210,12 +178,14 @@ function ScrollText({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    el.scrollTop = 0;
     const update = () => {
       el.toggleAttribute(
         "data-more",
         el.scrollTop + el.clientHeight < el.scrollHeight - 1,
       );
     };
+    update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     observer.observe(el.firstElementChild!);
@@ -242,32 +212,26 @@ function Room({ pane }: { pane: Pane }) {
       <h2>{pane.detail.slogan}</h2>
       {pane.funds.map((fund) => (
         <article key={fund.id}>
-          {fund.logo && (
-            <span className="logo">
+          <h3>
+            {fund.name}
+            {fund.logo && (
               <Image
+                className="logo"
                 src={asset(
                   assets.logos[fund.logo as keyof typeof assets.logos],
                 )}
                 width={64}
-                height={64}
+                height={36}
                 alt=""
               />
-            </span>
-          )}
-          <h3>{fund.name}</h3>
+            )}
+          </h3>
           <p>{fund.about}</p>
           <FundLink fund={fund} />
         </article>
       ))}
       {pane.id === "team" && (
         <>
-          <Image
-            className="group"
-            src={asset(team.group.photo)}
-            alt={team.group.alt}
-            width={400}
-            height={267}
-          />
           {pane.detail.text?.map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -281,7 +245,7 @@ function Room({ pane }: { pane: Pane }) {
                   width={96}
                   height={120}
                 />
-                <figcaption>{person.name}</figcaption>
+                <figcaption>{person.name.replace(" ", "\n")}</figcaption>
               </figure>
             ))}
           </div>
@@ -301,8 +265,6 @@ function description(shot: Shot) {
       return site.nav.tree;
     case "night":
       return site.final.title;
-    case "window":
-      return shot.pane.label;
     case "room":
       return shot.pane.detail.title;
   }
@@ -336,21 +298,26 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [dolly] = useState(() => new Dolly());
   const [visited, setVisited] = useState(() => new Set<string>());
   const [preview, setPreview] = useState<string | null>(null);
-  const [sheetTransition, setSheetTransition] = useState<
-    "house" | "final" | "room" | null
-  >(null);
+  const [loading, setLoading] = useState(false);
   const [finished, setFinished] = useState(false);
   const approach = !next && (shot.kind === "wide" || shot.kind === "mid");
 
-  async function go(to: Shot) {
+  const focusPending = useRef(false);
+  useLayoutEffect(() => {
+    if (!busy && focusPending.current) {
+      focusPending.current = false;
+      stage.current
+        ?.querySelector<HTMLButtonElement>(".choice")
+        ?.focus({ preventScroll: true });
+    }
+  }, [busy]);
+
+  async function go(to: Shot, focusRail = false) {
     if (locked.current) return;
     const finale =
-      visited.size === stops.length &&
-      !finished &&
-      (to.kind === "mid" || to.kind === "wide");
-    // Dissolve directly to the lit facade, skipping the reverse window zoom.
+      visited.size === stops.length && !finished && source(shot) !== source(to);
     const steps: Shot[] = finale ? [mid, { kind: "night" }] : route(shot, to);
-    setPreview(null);
+    setPreview(to.kind === "room" ? to.pane.id : null);
     setMenu(false);
     setFailed(false);
     if (!steps.length && (to.kind === "wide" || to.kind === "mid"))
@@ -363,20 +330,15 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     try {
       const paths = steps.map(source);
       if (paths.includes(assets.final.image)) paths.push(lights.allLit);
-      await Promise.all(paths.map(preload));
-      const panel = stage.current!.querySelector(".panel");
-      const mobile = matchMedia("(max-width: 768px)").matches;
-      const treeMove = shot.kind === "tree" || to.kind === "tree";
-
-      const keepSheet = mobile && (treeMove || finale || shot.kind === "night");
-      if (!finale && panel && !mobile)
-        await panel.animate(
-          [
-            { opacity: 1 },
-            { opacity: 0, transform: reduced ? "none" : "translateX(40px)" },
-          ],
-          { duration: reduced ? 150 : 300, fill: "forwards" },
-        ).finished;
+      if (to.kind === "room")
+        paths.push(lights.lit[to.pane.id as keyof typeof lights.lit]);
+      const timer = setTimeout(() => setLoading(true), 120);
+      try {
+        await Promise.all(paths.map(preload));
+      } finally {
+        clearTimeout(timer);
+        setLoading(false);
+      }
       let current = shot;
       for (const step of steps) {
         if (
@@ -387,9 +349,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           await dolly.move(stage.current!, step.kind === "mid", reduced);
         } else {
           flushSync(() => {
-            if (finale || keepSheet)
-              setSheetTransition(finale ? "final" : "house");
-            else if (mobile) setSheetTransition("room");
             setNext(step);
           });
           await transition(stage.current!, current, step, reduced);
@@ -401,7 +360,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         current = step;
       }
       if (current.kind === "night") setFinished(true);
-      if (to.kind === "room" || to.kind === "tree") {
+      if (!finale && (to.kind === "room" || to.kind === "tree")) {
         const updated = new Set(visited).add(
           to.kind === "room" ? to.pane.id : tree.id,
         );
@@ -413,7 +372,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       setNext(null);
       setFailed(true);
     } finally {
-      setSheetTransition(null);
+      setPreview(null);
+      focusPending.current = focusRail;
       locked.current = false;
       setBusy(false);
     }
@@ -427,10 +387,13 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       lights.allLit,
       ...Object.values(lights.lit),
       assets.tree.close,
-      ...panes.map((p) => p.outside),
+      assets.final.image,
     ].forEach(warm);
     return () => dolly.stop();
   }, [dolly]);
+  useEffect(() => {
+    if (shot.kind === "mid") panes.forEach((p) => warm(p.inside));
+  }, [shot]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -452,6 +415,11 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       if (content && content.scrollHeight > content.clientHeight) return;
       e.preventDefault();
       if (locked.current || matchMedia("(pointer: coarse)").matches) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (e.deltaY > 0 && shot.kind === "wide") void go(mid);
+        if (e.deltaY < 0 && shot.kind === "mid") void go(wide);
+        return;
+      }
       dolly.scrub(stage.current!, e, (arrived) => {
         setPreview(null);
         setShot(arrived ? mid : wide);
@@ -483,6 +451,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   function control(item: (typeof stops)[number], grid = false) {
     const pane = panes.find((p) => p.id === item.id);
     const load = () => {
+      setPreview(item.id);
       if (pane) warm(pane.inside);
     };
     return (
@@ -492,25 +461,26 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         className={grid ? "choice" : "hotspot"}
         style={grid ? undefined : box(item.bbox)}
         aria-label={item.label}
+        onMouseLeave={() => setPreview(null)}
+        onBlur={() => setPreview(null)}
         onMouseEnter={load}
         onFocus={load}
         onClick={() => go(pane ? { kind: "room", pane } : { kind: "tree" })}
       >
         <span>{item.label}</span>
+        {grid && (
+          <small>
+            {pane
+              ? pane.funds.map((f) => f.name).join(" · ") || "Наша команда"
+              : "Партнёры года"}
+          </small>
+        )}
       </button>
     );
   }
 
-  const finalPanel = (hint: boolean) => (
-    <Panel
-      spruce={hint ? undefined : "night"}
-      className={hint ? "overlay final-hint" : "overlay thanks"}
-    >
-      {hint && (
-        <div className="celebration" role="status">
-          {site.final.hint}
-        </div>
-      )}
+  const finalPanel = (
+    <Panel spruce="night" className="overlay thanks">
       <ScrollText>
         <h2>{site.final.title}</h2>
         <p>{site.final.text}</p>
@@ -524,7 +494,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
 
   function lighting(interactive: boolean, wideView: boolean) {
     const complete = visited.size === stops.length;
-    const allLit = complete && (finished || sheetTransition === "final");
+    const allLit = complete;
     return (
       <div className="lighting" aria-hidden={!interactive && !wideView}>
         <div className="layer dark" style={image(lights.dark)} />
@@ -537,7 +507,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               data-on={
                 visited.has(pane.id) ||
                 preview === pane.id ||
-                (next?.kind === "window" && next.pane.id === pane.id)
+                (next?.kind === "room" && next.pane.id === pane.id)
               }
             >
               {interactive && control(pane)}
@@ -591,6 +561,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           className="menu"
           aria-expanded={menu}
           aria-controls="navigation"
+          disabled={busy}
           onClick={() => setMenu(!menu)}
         >
           {site.nav.menu}
@@ -599,8 +570,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           {navigation.map(([label, target]) => (
             <button
               key={label}
+              disabled={busy}
               aria-current={selected === target.kind ? "page" : undefined}
-              onClick={() => go(target)}
+              onClick={() => go(target, target.kind === "mid")}
             >
               {label}
             </button>
@@ -611,6 +583,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         ref={stage}
         className="stage"
         aria-busy={busy}
+        data-loading={loading}
         data-scene={shot.kind}
         data-approach={approach}
         style={facadeStyle}
@@ -640,23 +613,13 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           (frame) => {
             const show = frame === shot && !next;
             const style = image(source(frame));
-            const midSheet =
-              frame.kind === "mid" && sheetTransition === "house";
-            const showThanks = frame.kind === "night" && frame === shot;
+            const showThanks = frame.kind === "night";
             const split = frame.kind === "room" && frame.pane === teamRoom;
-            const showRoom =
-              show || !!sheetTransition || (split && frame === next);
             return (
               <div
                 key={source(frame)}
                 className={"frame " + frame.kind + (split ? " split" : "")}
-                style={
-                  frame.kind === "tree"
-                    ? treeCamera
-                    : frame.kind === "window"
-                      ? windowCamera(frame.pane)
-                      : undefined
-                }
+                style={frame.kind === "tree" ? treeCamera : undefined}
                 data-side={
                   frame.kind === "room"
                     ? frame.pane.detail.panelSide
@@ -671,9 +634,12 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     frame.kind === "room"
                       ? {
                           ...style,
+                          ...({
+                            "--mobile-x": mobileFocus[frame.pane.id] + "%",
+                          } as CSSProperties),
                           backgroundPosition: split
                             ? "left var(--team-y, center)"
-                            : frame.pane.detail.focusX + "% 50%",
+                            : frame.pane.detail.focusX + "% var(--room-y,50%)",
                         }
                       : style
                   }
@@ -727,31 +693,23 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   </Panel>
                 )}
                 {frame.kind === "mid" && (
-                  <div
-                    className="paper house-sheet"
-                    data-visible={show || midSheet}
-                  >
+                  <div className="paper house-sheet">
                     <SheetSpruce variant="day" />
                     <PanelDecor />
                     <div className="picker">
-                      <p role="status">{site.house.hint}</p>
                       <div className="grid">
                         {stops.map((item) => control(item, true))}
                       </div>
                     </div>
                     <div className="progress" role="status">
-                      {stops.map(({ id }) => (
-                        <i key={id} data-visited={visited.has(id)} />
-                      ))}
-                      {visited.size} из {stops.length}
+                      Зажжено {visited.size} из {stops.length}
                     </div>
                     <button className="back" onClick={() => back()}>
                       {site.ui.start}
                     </button>
                   </div>
                 )}
-                {((showRoom && frame.kind === "room") ||
-                  (frame.kind === "tree" && (show || sheetTransition))) && (
+                {(frame.kind === "room" || frame.kind === "tree") && (
                   <Panel as="aside" className="panel">
                     <ScrollText>
                       {frame.kind === "room" ? (
@@ -776,52 +734,43 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                         </>
                       )}
                     </ScrollText>
-                    {frame.kind === "room" && frame.pane.funds.length > 0 && (
-                      <div className="fund-links">
-                        {frame.pane.funds.map((fund) => (
-                          <FundLink
-                            key={fund.id}
-                            fund={fund}
-                            named={frame.pane.funds.length > 1}
-                          />
-                        ))}
-                      </div>
-                    )}
                     <div className="actions">
                       <button onClick={() => back()}>{site.ui.back}</button>
-                      {frame.kind === "room" && (
-                        <button
-                          className="pill"
-                          onClick={() => {
-                            const following =
-                              rooms[rooms.indexOf(frame.pane) + 1];
-                            if (following)
-                              void go({ kind: "room", pane: following });
-                            else
-                              void go(
-                                visited.has(tree.id) ? mid : { kind: "tree" },
-                              );
-                          }}
-                        >
-                          {frame.pane !== teamRoom
-                            ? site.ui.next
-                            : visited.has(tree.id)
-                              ? site.ui.nextHouse
+                      {frame.kind === "room" &&
+                        (finished || visited.size < stops.length) &&
+                        !(frame.pane === teamRoom && visited.has(tree.id)) && (
+                          <button
+                            className="pill"
+                            onClick={() => {
+                              const following =
+                                rooms[rooms.indexOf(frame.pane) + 1];
+                              if (following)
+                                void go({ kind: "room", pane: following });
+                              else void go({ kind: "tree" });
+                            }}
+                          >
+                            {frame.pane !== teamRoom
+                              ? site.ui.next
                               : site.ui.nextTree}
-                        </button>
-                      )}
+                          </button>
+                        )}
                     </div>
                   </Panel>
                 )}
-                {showThanks && finalPanel(false)}
+                {showThanks && finalPanel}
               </div>
             );
           },
         )}
-        {sheetTransition === "final" && finalPanel(true)}
+
         <span className="sr" aria-live="polite">
           {description(shot)}
         </span>
+        {loading && (
+          <span className="loading" role="status">
+            Загружаем…
+          </span>
+        )}
         {failed && (
           <Panel as="p" role="alert">
             {site.ui.error}

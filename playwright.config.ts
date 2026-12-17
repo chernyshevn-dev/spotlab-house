@@ -13,14 +13,24 @@ export default defineConfig({
   projects: (["chromium", "webkit"] as const).flatMap((browserName) =>
     [
       { width: 1440, height: 900 },
-      { width: 1280, height: 800 },
+      { width: 1280, height: 720 },
       { width: 390, height: 844 },
+      ...(browserName === "chromium"
+        ? [
+            [1366, 768],
+            [1512, 982],
+            [1920, 1080],
+            [375, 667],
+            [414, 896],
+            [430, 932],
+          ].map(([width, height]) => ({ width, height }))
+        : []),
     ].map((viewport) => ({
       name: browserName + "-" + viewport.width,
       use: {
         browserName,
         viewport,
-        hasTouch: viewport.width === 390,
+        hasTouch: viewport.width < 768,
         launchOptions: {
           executablePath:
             browserName === "chromium" ? process.env.CHROMIUM_PATH : undefined,
