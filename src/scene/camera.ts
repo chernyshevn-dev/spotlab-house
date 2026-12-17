@@ -114,7 +114,7 @@ export async function transition(
     // On phones the bright facade replaces a dark sheet covering two thirds
     // of the screen. Ease that exposure change over the whole camera move.
     if (matchMedia("(max-width: 768px)").matches) {
-      const exposure = reverse ? [1, 0.48, 0.65, 1, 1] : [1, 0.48, 0.8, 1, 1];
+      const exposure = reverse ? [1, 0.48, 0.65, 1, 1] : [1, 0.46, 0.8, 1, 1];
       play(
         world,
         exposure.map((opacity) => ({ opacity })),

@@ -10,6 +10,8 @@ export class Dolly {
   }
 
   private draw(stage: HTMLElement, p: number) {
+    if ((this.progress === 1) !== (p === 1))
+      stage.toggleAttribute("data-at-mid", p === 1);
     this.progress = p;
     stage.style.setProperty("--progress", String(p));
   }

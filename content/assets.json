@@ -3,7 +3,8 @@
   "panelGarland": "",
   "panelGarlandMobile": "",
   "panelCorner": "",
-  "panelDecor": "",
+  "panelDecor": "assets/r19/plate-decor-1440-r19.webp",
+  "panelDecorMobile": "assets/r19/plate-decor-390-r19.webp",
   "sheetSpruce": {
     "day": "assets/r17/spruce-strip-390-r17.webp",
     "day2x": "assets/r17/spruce-strip-780-r17.webp",
@@ -43,11 +44,11 @@
     "wideAspect": "2 / 1"
   },
   "tree": {
-    "close": "assets/r15/tree-close-v4.webp",
+    "close": "assets/r19/tree-close-r19.webp",
     "treeBox": { "x": 34.0, "y": 7.0, "w": 62.0, "h": 88.2 }
   },
   "final": {
-    "image": "assets/r15/night.webp",
+    "image": "assets/r19/night-r19.webp",
     "nightGrade": false
   },
   "logos": {

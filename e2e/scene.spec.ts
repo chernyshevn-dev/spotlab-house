@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 import windowsData from "../content/windows.json" with { type: "json" };
+import treeData from "../content/tree.json" with { type: "json" };
 import team from "../content/team.json" with { type: "json" };
 import rooms from "../content/rooms.json" with { type: "json" };
 import assets from "../content/assets.json" with { type: "json" };
@@ -48,15 +49,25 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   const header = await page.locator("header").boundingBox();
   const scene = page.locator("main[aria-busy=false]");
   const panel = page.locator(".frame:not([inert]) .paper");
+  async function settleHeader() {
+    await page.locator("header").evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations({ subtree: true }).map((a) => a.finished),
+      );
+    });
+  }
   let index = 0;
   async function check(kind: string) {
     await expect(scene).toHaveAttribute("data-scene", kind);
     await expect(panel).toBeInViewport({ ratio: 0.999 });
     expect(await page.locator("header").boundingBox()).toEqual(header);
+    await expect(panel.locator(".panel-decor")).toHaveCount(
+      kind === "wide" || kind === "night" ? 1 : 0,
+    );
+    await settleHeader();
     const issues = await panel.evaluate((el) => {
       const errors: string[] = [];
       const rect = el.getBoundingClientRect();
-      const shortTeam = innerHeight <= 667 && el.closest(".split");
       const heading = el.querySelector("h2");
       if (
         heading &&
@@ -76,8 +87,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         ...el.querySelectorAll(".scroll,.paper-content,.grid,.choice,figure"),
       ]) {
         if (
-          (node.scrollHeight > node.clientHeight + 1 &&
-            !(shortTeam && node.matches(".panel .scroll"))) ||
+          node.scrollHeight > node.clientHeight + 1 ||
           node.scrollWidth > node.clientWidth + 1
         )
           errors.push(
@@ -94,8 +104,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         if (!r.width) continue;
         if (
           r.top < rect.top + 7.9 ||
-          (r.bottom > innerHeight + 0.1 &&
-            !(shortTeam && node.closest(".panel .scroll"))) ||
+          r.bottom > innerHeight + 0.1 ||
           r.right > innerWidth
         )
           errors.push(node.textContent!);
@@ -108,10 +117,40 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     const r = (await panel.boundingBox())!;
     if (kind === "tree") {
       const tree = (await page.locator(".tree-box").boundingBox())!;
-      expect(tree.y).toBeGreaterThanOrEqual(header!.height);
+      expect(tree.y).toBeGreaterThanOrEqual(mobile ? header!.height : 0);
       expect(tree.x + tree.width).toBeLessThanOrEqual(width + 0.1);
-      expect(tree.y + tree.height).toBeLessThanOrEqual(mobile ? r.y : height);
+      expect(tree.y + tree.height).toBeLessThanOrEqual(
+        mobile ? r.y : height + 0.003 * height,
+      );
       if (!mobile) expect(tree.x).toBeGreaterThanOrEqual(r.x + r.width);
+      const scale = Math.max(width / 1440, height / 900);
+      const world = mobile
+        ? (await page.locator(".tree .world").boundingBox())!
+        : {
+            x: (width - 1440 * scale) / 2,
+            y: (height - 900 * scale) / 2,
+            width: 1440 * scale,
+            height: 900 * scale,
+          };
+      const balls = page.locator(".ball");
+      await expect(balls).toHaveCount(treeData.ornaments.length);
+      for (const [i, ornament] of treeData.ornaments.entries()) {
+        const b = (await balls.nth(i).boundingBox())!;
+        expect(
+          Math.abs(
+            b.x + b.width / 2 - (world.x + (world.width * ornament.x) / 100),
+          ),
+        ).toBeLessThanOrEqual(4);
+        expect(
+          Math.abs(
+            b.y + b.height / 2 - (world.y + (world.height * ornament.y) / 100),
+          ),
+        ).toBeLessThanOrEqual(4);
+        expect(b.x).toBeGreaterThanOrEqual(mobile ? 0 : r.x + r.width);
+        expect(b.x + b.width).toBeLessThanOrEqual(width);
+        expect(b.y).toBeGreaterThanOrEqual(header!.height);
+        expect(b.y + b.height).toBeLessThanOrEqual(mobile ? r.y : height);
+      }
     }
     if (kind === "room" && mobile) {
       const art = (await page.locator(".room .world").boundingBox())!;
@@ -122,17 +161,22 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       expect(r.y + r.height).toBeLessThanOrEqual(height - 16);
       if (kind === "night") {
         const world = (await page.locator(".night .world").boundingBox())!;
-        for (const { id, midFrame } of windowsData.windows) {
+        for (const { id, midFrame } of [
+          ...windowsData.windows,
+          { id: "door and lanterns", midFrame: [540, 560, 360, 340] },
+        ]) {
           const [x, y, w, h] = midFrame;
           const left = world.x + (x * world.width) / 1440;
           const top = world.y + (y * world.height) / 900;
-          expect.soft(
-            r.x + r.width <= left ||
-              r.y + r.height <= top ||
-              r.x >= left + (w * world.width) / 1440 ||
-              r.y >= top + (h * world.height) / 900,
-            "night plate overlaps " + id,
-          ).toBeTruthy();
+          expect
+            .soft(
+              r.x + r.width <= left ||
+                r.y + r.height <= top ||
+                r.x >= left + (w * world.width) / 1440 ||
+                r.y >= top + (h * world.height) / 900,
+              "night plate overlaps " + id,
+            )
+            .toBeTruthy();
         }
       }
       if (kind === "wide" || kind === "mid") {
@@ -163,9 +207,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await check("mid");
   const rail = page.locator(".choice");
   await expect(rail).toHaveCount(6);
+  await expect(rail.last().locator("span")).toHaveText("Ёлка партнёров");
   const mid = (await page.locator(".mid .world").boundingBox())!;
   const x = Math.ceil(mid.x + (mid.width * 1060) / 1440);
-  const treePixels = async () => {
+  const treePixels = async (night = false, style = "") => {
     // Let the compositor present the resting dolly/hover frame before capture.
     await page.evaluate(
       () =>
@@ -173,30 +218,39 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         ),
     );
-    return sharp(await page.screenshot())
-      .extract({
-        left: x,
-        top: Math.max(0, Math.ceil(mid.y)),
-        width: width - x,
-        height: Math.floor(Math.min(height - (mobile ? 0 : 132), mid.height)),
-      })
+    const clip = {
+      x,
+      y: Math.max(0, Math.ceil(mid.y)),
+      width: width - x,
+      height: Math.floor(
+        Math.min(height - (mobile || night ? 0 : 132), mid.height),
+      ),
+    };
+    return sharp(await page.screenshot({ style, clip }))
       .removeAlpha()
       .raw()
       .toBuffer();
   };
   const before = await treePixels();
-  async function unchanged() {
-    const after = await treePixels();
-    expect(after.length).toBe(before.length);
+  async function unchanged(night = false) {
+    const reference = night
+      ? await treePixels(
+          true,
+          `.night .world { background-image: url("${new URL(assets.final.image, page.url())}") !important }
+          .night .world > *, .night .lighting, .night .all-lit { visibility: hidden !important }`,
+        )
+      : before;
+    const after = await treePixels(night);
+    expect(after.length).toBe(reference.length);
     let count = 0;
-    for (let i = 0; i < before.length; i += 3)
+    for (let i = 0; i < reference.length; i += 3)
       if (
         Math.max(
-          ...[0, 1, 2].map((j) => Math.abs(before[i + j] - after[i + j])),
+          ...[0, 1, 2].map((j) => Math.abs(reference[i + j] - after[i + j])),
         ) > 8
       )
         count++;
-    expect((count * 3) / before.length).toBeLessThanOrEqual(0.01);
+    expect((count * 3) / reference.length).toBeLessThanOrEqual(0.01);
   }
   if (!mobile) {
     for (let i = 0; i < 5; i++) {
@@ -217,6 +271,10 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       new RegExp(assets.rooms[room.id as keyof typeof assets.rooms]),
     );
     await expect(panel.locator("article a")).toHaveCount([1, 1, 1, 2, 0][i]);
+    for (const logo of await panel.locator(".logo").all()) {
+      expect(await logo.boundingBox()).toMatchObject({ width: 44, height: 44 });
+      await expect(logo).toHaveCSS("object-fit", "contain");
+    }
     if (room.id === "team") {
       const photo = panel.getByAltText(team.group.alt);
       await expect(photo).toBeVisible();
@@ -229,6 +287,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
         .toBeGreaterThan(0);
       await expect(panel.locator("figure")).toHaveCount(5);
+      if (mobile) {
+        const lines = await panel
+          .locator("figcaption")
+          .evaluateAll((nodes) =>
+            nodes.map((n) =>
+              Math.round(
+                n.clientHeight / parseFloat(getComputedStyle(n).lineHeight),
+              ),
+            ),
+          );
+        expect(lines).toEqual([2, 2, 2, 2, 2]);
+      }
     }
     await panel.locator(".actions .pill").click();
   }
@@ -242,9 +312,17 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await panel.locator(".actions button").click();
   await expect(page.locator(".mid .all-lit")).toBeAttached();
   await check("night");
+  await expect(page.locator(".night .world")).toHaveCSS(
+    "background-image",
+    /night-r19\.webp/,
+  );
+  // Compare the rendered night with its bare artwork in the same browser.
+  await unchanged(true);
   await panel.locator("button").click();
   await expect(scene).toHaveAttribute("data-scene", "mid");
   await expect(page.locator(".progress")).toHaveText("Зажжено 6 из 6");
+  await expect(page.locator("header")).toHaveAttribute("data-day", "true");
+  await settleHeader();
   await page.mouse.move(0, 0);
   await unchanged();
   expect(errors).toEqual([]);

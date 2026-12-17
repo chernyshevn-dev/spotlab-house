@@ -34,7 +34,6 @@ const { treeBox } = assets.tree;
 const treeCamera = {
   "--tree-width": treeBox.w / 100,
   "--tree-height": treeBox.h / 100,
-  "--tree-left": treeBox.x / 100,
   "--center-x": treeBox.x + treeBox.w / 2 + "%",
   "--center-y": (treeBox.y + treeBox.h / 2) / 100,
 } as CSSProperties;
@@ -86,7 +85,13 @@ function PanelDecor() {
     <span
       aria-hidden="true"
       className="panel-decor"
-      style={image(assets.panelDecor)}
+      style={
+        {
+          "--decor": image(assets.panelDecor).backgroundImage,
+          "--mobile-decor": image(assets.panelDecorMobile || assets.panelDecor)
+            .backgroundImage,
+        } as CSSProperties
+      }
     />
   ) : null;
 }
@@ -125,7 +130,7 @@ function Panel({
   return (
     <Tag {...props} className={"paper " + className}>
       {spruce && <SheetSpruce variant={spruce} />}
-      {Tag !== "nav" && <PanelDecor />}
+      {spruce && <PanelDecor />}
       <Content ref={content} className="paper-content">
         {children}
       </Content>
@@ -234,8 +239,8 @@ function Room({ pane }: { pane: Pane }) {
                 src={asset(
                   assets.logos[fund.logo as keyof typeof assets.logos],
                 )}
-                width={56}
-                height={56}
+                width={44}
+                height={44}
                 alt=""
               />
             )}
@@ -259,12 +264,7 @@ function Room({ pane }: { pane: Pane }) {
                   width={96}
                   height={120}
                 />
-                <figcaption>
-                  {person.name
-                    .replace(" ", "\n")
-                    .replace("Жемчужникова", "Жемчуж\u00adникова")
-                    .replace("Генриховна", "Генри\u00adховна")}
-                </figcaption>
+                <figcaption>{person.name.replace(" ", "\n")}</figcaption>
               </figure>
             ))}
           </div>
@@ -556,7 +556,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     "pane" in shot ? (shot.pane.id === "team" ? "room" : "mid") : shot.kind;
   return (
     <>
-      <header className="masthead">
+      <header
+        className="masthead"
+        data-day={shot.kind === "wide" || shot.kind === "mid"}
+      >
         {hasLogo ? (
           <Image
             className="brand"
@@ -714,7 +717,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                 {frame.kind === "mid" && (
                   <div className="paper house-sheet">
                     <SheetSpruce variant="day" />
-                    <PanelDecor />
                     <div className="picker">
                       <div className="grid">
                         {stops.map((item) => control(item, true))}

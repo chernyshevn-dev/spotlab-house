@@ -26,6 +26,7 @@ it("ships the referenced artwork", () => {
       assets.panelGarland,
       assets.panelGarlandMobile,
       assets.panelDecor,
+      assets.panelDecorMobile,
     ].filter(Boolean),
     ...Object.values(assets.logos),
     team.group.photo,
