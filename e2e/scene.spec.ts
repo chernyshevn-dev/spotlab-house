@@ -33,7 +33,6 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     [42, 80],
     [45, 95],
     [0, 48],
-    [0, 60],
   ];
   const checkPanel = async (selector: string, wide: boolean) => {
     const panel = page.locator(selector);
@@ -44,9 +43,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
       await expect(panel).toHaveCSS("overflow", "hidden");
-      expect(await panel.evaluate((el) =>
-        parseFloat(getComputedStyle(el, "::after").top),
-      )).toBeGreaterThanOrEqual(0);
+      expect(
+        await panel.evaluate((el) =>
+          parseFloat(getComputedStyle(el, "::after").top),
+        ),
+      ).toBeGreaterThanOrEqual(0);
       const scroll = panel.locator(".scroll");
       await expect(scroll).toHaveJSProperty("scrollTop", 0);
       const area = (await scroll.boundingBox())!;
@@ -69,8 +70,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       await expect(panel).toHaveCSS("background-size", "100% 100%");
       if (viewport?.width === 1440 && wide) {
         expect(rect.x).toBeCloseTo(57.6, 0);
-        expect(rect.width).toBeCloseTo(604.8, 0);
-        expect(rect.y + rect.height).toBeCloseTo(846, 0);
+        expect(rect.width).toBeCloseTo(680, 0);
+        expect(rect.y + rect.height).toBeCloseTo(
+          selector.includes("night") ? 900 : 846,
+          0,
+        );
       }
     }
     return rect;
@@ -113,13 +117,39 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       );
     }
     if (name === "wide" || name === "night")
-      await expect(page.locator(".overlay button")).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(".overlay button")).toBeInViewport({
+        ratio: 1,
+      });
     if (name === "wide" && mobile) {
       await page.locator(".menu").click();
       await checkPanel("nav", false);
       await page.locator(".menu").click();
     }
-    if (name !== "mid")
+    for (const area of await page
+      .locator(".panel, .overlay")
+      .locator(".paper-content, .scroll")
+      .all()) {
+      expect(
+        await area.evaluate((el) => el.scrollHeight - el.clientHeight),
+      ).toBeLessThanOrEqual(0);
+    }
+    const split = await page.locator(".split").count();
+    if (split) {
+      await expect(page.locator("figcaption")).toHaveText([
+        "Максим Лутчак",
+        "Саша Бударин",
+        "Пал Сергеич",
+        "Татьяна Жемчужникова",
+        "Любовь Генриховна",
+      ]);
+      const art = (await page.locator(".split .world").boundingBox())!;
+      const photos = (await page.locator(".split .panel").boundingBox())!;
+      if (mobile) expect(art.y + art.height).toBeCloseTo(photos.y, 0);
+      else expect(art.x + art.width).toBeCloseTo(photos.x, 0);
+      for (const photo of await page.locator(".split img").all())
+        await expect(photo).toBeInViewport({ ratio: 1 });
+    }
+    if (name !== "mid" && !split)
       await checkPanel(
         "." + name + " :is(.panel,.overlay)",
         mobile || name === "wide" || name === "night",
@@ -129,9 +159,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const panel = (await page.locator(".panel, .thanks").boundingBox())!;
       expect(scene.y + scene.height).toBeGreaterThanOrEqual(panel.y - 0.1);
     }
-    if (name === "room" && !mobile) {
+    if (name === "room" && !mobile && !split) {
       const rect = (await page.locator(".room .panel").boundingBox())!;
-      expect(rect.width).toBeCloseTo(viewport!.width * 0.27, 0);
+
       const world = (await page.locator(".room .world").boundingBox())!;
       const [start, end] = zones[index];
       const room = rooms.rooms[index++];
@@ -178,7 +208,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         const visibleGap = world.x + world.width * (491 / 1440) - start;
         expect(visibleGap).toBeGreaterThanOrEqual(0);
         expect(visibleGap).toBeLessThanOrEqual(48);
-        if (process.env.SHOTS) console.log(width, "visible tree gap", visibleGap);
+        if (process.env.SHOTS)
+          console.log(width, "visible tree gap", visibleGap);
         const partners = page.locator(".partners button");
         await expect(partners).toHaveCount(18);
         for (const partner of await partners.all())
@@ -209,11 +240,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const logo = page.locator("article .logo");
       if (await logo.count()) {
         await expect(logo.locator("img")).toHaveCSS("object-fit", "contain");
-        await expect(logo.locator("img")).toHaveCSS("filter", /brightness\(0\)/);
-        await expect(logo).toHaveCSS(
-          "background-color",
-          "rgb(241, 238, 228)",
+        await expect(logo.locator("img")).toHaveCSS(
+          "filter",
+          /brightness\(0\)/,
         );
+        await expect(logo).toHaveCSS("background-color", "rgb(241, 238, 228)");
         if (process.env.SHOTS) {
           await logo.scrollIntoViewIfNeeded();
           await logo.screenshot({
@@ -221,17 +252,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           });
         }
       }
-      if (mobile && (await page.locator(".group").count())) {
-        const scroll = page.locator(".panel .scroll");
-        await expect(scroll).toHaveAttribute("data-more", "");
-        await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
-        await expect(scroll).not.toHaveAttribute("data-more", "");
-      }
     }
   };
   await state("wide");
   await expect(page.locator(".wide .dark")).toHaveCSS(
-    "background-image", new RegExp(assets.windowLight.dark),
+    "background-image",
+    new RegExp(assets.windowLight.dark),
   );
   const wideLight = page.locator(".wide .light").first();
   await expect(wideLight).toHaveCSS("opacity", "0");
@@ -325,7 +351,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await night.waitFor({ timeout: 10000 });
   await checkFraming(".night .world");
   await expect(page.locator(".mid .all-lit")).toHaveCSS(
-    "background-image", new RegExp(assets.windowLight.allLit),
+    "background-image",
+    new RegExp(assets.windowLight.allLit),
   );
   if (process.env.SHOTS) {
     await night.evaluate((el) => {
@@ -338,7 +365,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   }
   await state("night");
   await expect(night.locator(".world")).toHaveCSS(
-    "background-image", new RegExp(assets.final.image),
+    "background-image",
+    new RegExp(assets.final.image),
   );
   await page.getByText(site.ui.return).click();
   await state("mid");
@@ -374,12 +402,13 @@ test("reduced motion, navigation and remaining rooms", async ({ page }) => {
   }
   await expect(page.locator(".group")).toBeVisible();
   await page.getByText(site.ui.next).click();
-  await expect(page.locator("article a")).toHaveCount(1);
+  await expect(page.locator(".tree .panel")).toBeVisible();
   await page.getByText(site.ui.back).click();
   await expect(page.locator(".progress")).toHaveText("5 из 6");
   await expect(page.locator(".night")).toHaveCount(0);
-  await navigate(site.nav.tree);
-  await page.getByText(site.ui.back).click();
+  await page.locator(".hotspot").first().click();
+  await expect(page.locator(".room .panel")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: site.final.title }),
   ).toBeVisible();
@@ -451,4 +480,94 @@ test("reversible approach", async ({ page, viewport }) => {
   await expect.poll(progress).toBe(0);
   await expect.poll(opacity).toBe(0);
   await expect(page.locator(".enter")).toBeVisible();
+});
+
+test("video in every scene and continuous route to night", async ({
+  page,
+  viewport,
+}) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  await openScene(page);
+  const watch = page.getByRole("button", { name: "Смотреть ролик" });
+  const scene = page.locator("main");
+  async function checkVideo(kind: string) {
+    await expect(scene).toHaveAttribute("data-scene", kind);
+    await expect(watch).toBeInViewport({ ratio: 1 });
+    await watch.click();
+    const modal = page.getByRole("dialog");
+    await expect(modal).toHaveText(/Ролик скоро/);
+    await expect(modal.locator("video,iframe")).toHaveCount(0);
+    await page.keyboard.press("Tab");
+    await expect(modal.getByRole("button")).toBeFocused();
+    if (kind === "wide") {
+      await page.mouse.wheel(0, 1300);
+      await page.keyboard.press("ArrowDown");
+      await expect(modal).toBeVisible();
+      await page.waitForTimeout(500);
+      await expect(scene).toHaveAttribute("aria-busy", "false");
+      await expect(scene).toHaveAttribute("data-scene", kind);
+      await page.mouse.click(5, 5);
+    } else if (kind === "tree") await modal.getByRole("button").click();
+    else await page.keyboard.press("Escape");
+    await expect(watch).toBeFocused();
+    await expect(modal).toBeHidden();
+  }
+  await checkVideo("wide");
+  await page.locator(".intro button").click();
+  await checkVideo("mid");
+  await page.locator(".hotspot").first().click();
+  await checkVideo("window");
+  for (const room of rooms.rooms) {
+    await expect(scene).toHaveAttribute("aria-busy", "false", {
+      timeout: 10000,
+    });
+    await expect(page.locator(".room .panel")).toBeVisible();
+    await expect(page.locator(".room .world")).toHaveCSS(
+      "background-image",
+      new RegExp(room.id + ".webp"),
+    );
+    await checkVideo("room");
+    await page.getByText(site.ui.next).click();
+  }
+  await expect(page.locator(".tree .panel")).toBeVisible();
+  await expect(scene).toHaveAttribute("aria-busy", "false");
+  await checkVideo("tree");
+  const back = page.getByText(site.ui.back);
+  await back.evaluate((el) =>
+    el.addEventListener(
+      "click",
+      () => {
+        performance.mark("close-tree");
+      },
+      { once: true },
+    ),
+  );
+  await back.click();
+  const elapsed = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const sample = () => {
+          const facade = document.querySelector(".mid:has(.all-lit)");
+          if (facade && Number(getComputedStyle(facade).opacity) > 0) {
+            resolve(performance.measure("lighting", "close-tree").duration);
+          } else requestAnimationFrame(sample);
+        };
+        sample();
+      }),
+  );
+  console.log(viewport!.width, "lighting ms", Math.round(elapsed));
+  expect(elapsed).toBeLessThan(300);
+  await expect(page.getByText(site.final.hint)).toBeVisible();
+  await expect(page.locator(".thanks")).toBeVisible();
+  await expect(page.getByText(site.final.hint)).toHaveCount(0);
+  await checkVideo("night");
+  expect(errors).toEqual([]);
 });

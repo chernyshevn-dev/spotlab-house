@@ -163,7 +163,11 @@ export async function transition(
     const mobile = matchMedia("(max-width: 768px)").matches;
     if (from.kind === "night" || to.kind === "night") {
       duration = fade = 1800;
-    } else if (mobile && detail.kind === "tree") {
+    } else if (
+      (from.kind === "room" && to.kind === "mid") ||
+      (to.kind === "room" && to.pane.id === "team") ||
+      (mobile && detail.kind === "tree")
+    ) {
       // Dissolve both full frames, keeping the house at its resting crop.
       duration = fade = 800;
     } else if (from.kind === "room" && to.kind === "room") {

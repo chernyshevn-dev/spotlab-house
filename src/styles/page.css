@@ -47,16 +47,16 @@ figure {
 h1,
 h2 {
   font:
-    400 28px/1.1 "Dela Gothic One",
+    400 37px/1.1 "Dela Gothic One",
     sans-serif;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 h3 {
   font: inherit;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 19px;
   color: var(--accent);
 }
 p {
@@ -239,11 +239,15 @@ body:has(.stage[aria-busy="true"]) nav {
     var(--zone-height) * 1.6 / var(--tree-height)
   );
   --world-top: calc(
-    var(--zone-top) + var(--zone-height) / 2 - var(--world-width) / 1.6 * var(--center-y)
+    var(--zone-top) + var(--zone-height) / 2 - var(--world-width) / 1.6 *
+      var(--center-y)
   );
   --world-left: calc(
-    (100vw + var(--panel-width) + var(--gap) - var(--world-width) * var(--tree-width)) / 2
-    - var(--world-width) * var(--tree-left)
+    (
+        100vw + var(--panel-width) + var(--gap) - var(--world-width) *
+          var(--tree-width)
+      ) /
+      2 - var(--world-width) * var(--tree-left)
   );
   --tree-x: calc(var(--world-left) + var(--world-width) * var(--tree-left));
 }
@@ -259,7 +263,13 @@ body:has(.stage[aria-busy="true"]) nav {
   top: var(--world-top);
   /* Blend the source's side seams into the full-bleed backdrop. */
   mask-image:
-    linear-gradient(to right, transparent 13%, black 22%, black 96%, transparent 100%),
+    linear-gradient(
+      to right,
+      transparent 13%,
+      black 22%,
+      black 96%,
+      transparent 100%
+    ),
     linear-gradient(transparent, black 2%, black 98.5%, transparent);
   mask-composite: intersect;
 }
@@ -541,24 +551,8 @@ article + article {
 .logo img {
   display: block;
   object-fit: contain;
-  filter: brightness(0) saturate(100%) invert(22%) sepia(18%) saturate(1031%) hue-rotate(95deg);
-}
-.group {
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-}
-.people {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  font-size: 12px;
-  text-align: center;
-  margin: 16px 0;
-}
-.people img {
-  border-radius: 50%;
-  object-fit: cover;
+  filter: brightness(0) saturate(100%) invert(22%) sepia(18%) saturate(1031%)
+    hue-rotate(95deg);
 }
 .actions {
   border-top: 1px solid #fff4;
@@ -614,7 +608,7 @@ article + article {
 }
 @media (width > 768px) {
   .tree h2 {
-    font-size: clamp(20px, 3dvh, 28px);
+    font-size: clamp(26px, 4dvh, 37px);
     margin-bottom: 10px;
   }
   .tree p {
@@ -658,7 +652,7 @@ article + article {
   }
   h1,
   h2 {
-    font-size: 22px;
+    font-size: 29px;
   }
   .backdrop {
     display: block;
@@ -689,7 +683,13 @@ article + article {
     height: auto;
     inset: calc(50dvh + var(--bar) / 2) auto auto 50%;
     translate: var(--close-x) var(--close-y);
-    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 12%,
+      black 88%,
+      transparent
+    );
     mask-clip: no-clip;
     mask-size: 100% 130%;
     mask-position: center;
@@ -825,20 +825,20 @@ article + article {
     max-height: calc(var(--sheet) - 12dvh);
   }
   /* Crop to solid grass and layer the original corner inside the sheet. */
-  :is(.overlay, .panel, .house-sheet) {
+  :is(.overlay, .panel, .house-sheet, .celebration) {
     overflow: hidden;
   }
-  :is(.overlay, .panel, .house-sheet)::before,
-  :is(.overlay, .panel, .house-sheet)::after {
+  :is(.overlay, .panel, .house-sheet, .celebration)::before,
+  :is(.overlay, .panel, .house-sheet, .celebration)::after {
     content: "";
     position: absolute;
     pointer-events: none;
   }
-  :is(.overlay, .panel, .house-sheet)::before {
+  :is(.overlay, .panel, .house-sheet, .celebration)::before {
     inset: -20% -12%;
     background: var(--wide) center / cover no-repeat;
   }
-  :is(.overlay, .panel, .house-sheet)::after {
+  :is(.overlay, .panel, .house-sheet, .celebration)::after {
     top: 0;
     right: -17px;
     width: 132px;
@@ -908,5 +908,274 @@ article + article {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.watch {
+  order: 1;
+  margin-left: auto;
+  padding: 0 18px;
+  min-height: 44px;
+  border-radius: 30px;
+  background: #173624ed;
+  color: white;
+  white-space: nowrap;
+}
+.watch span {
+  color: var(--accent);
+  margin-right: 5px;
+}
+dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: white;
+}
+dialog[open] {
+  display: grid;
+  place-items: center;
+}
+dialog::backdrop {
+  background: #07190feb;
+}
+dialog :is(video, iframe, .soon) {
+  width: min(90vw, 140dvh);
+  aspect-ratio: 16/9;
+  border: none;
+  border-radius: 18px;
+  background: #102719;
+}
+.dismiss {
+  position: absolute;
+  right: 3vw;
+  top: 2dvh;
+  font-size: 30px;
+  background: #173624;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  z-index: 1;
+}
+dialog .soon {
+  display: grid;
+  place-items: center;
+  font:
+    clamp(24px, 4vw, 56px) "Dela Gothic One",
+    sans-serif;
+  background: radial-gradient(ellipse at top, #506344, #143422 75%) center/cover;
+  text-shadow: 0 2px 8px #0008;
+}
+.celebration {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 4dvh;
+  padding: 14px 26px;
+  border-radius: 32px;
+  background: #143422;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+}
+.panel,
+.overlay,
+.picker {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.eyebrow {
+  opacity: 0.9;
+  margin-bottom: 6px;
+}
+.actions {
+  font-size: 15px;
+  margin-top: 5px;
+}
+.partners {
+  font-size: 16px;
+}
+.people {
+  display: grid;
+  text-align: center;
+  grid-template-columns: 1fr 1fr 1fr 1.25fr 1fr;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.people img {
+  width: min(100%, 10dvh);
+  height: auto;
+  border-radius: 10px;
+}
+.group {
+  display: block;
+  width: auto;
+  border-radius: 14px;
+  height: clamp(120px, 50dvh - 235px, 25dvh);
+  margin: 0 auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.split .eyebrow {
+  display: none;
+}
+.split .panel {
+  animation: none;
+}
+.split p {
+  margin: 6px 0;
+}
+@media (width > 768px) and (aspect-ratio > 6/5) {
+  .overlay {
+    width: min(680px, 55vw);
+    --inset: 12% 9% 9%;
+  }
+  .room .panel {
+    left: 0;
+    width: min(37vw, (100dvh - var(--bar)) * var(--vertical-aspect));
+    --inset: 10% 10% 12%;
+  }
+  .room[data-side="right"] .panel {
+    left: auto;
+    right: 0;
+  }
+  .thanks {
+    bottom: 0;
+  }
+  .room article p {
+    margin: 5px 0 8px;
+  }
+  article + article {
+    margin-top: 10px;
+  }
+  .split .backdrop {
+    display: block;
+  }
+  .room.split .world {
+    inset: var(--bar) auto 0 0;
+    height: calc(100dvh - var(--bar));
+    width: 52vw;
+    background-size: max(100%, min(145dvh, 85vw)) auto;
+  }
+  .room.split .panel {
+    width: 48vw;
+    height: calc(100dvh - var(--bar));
+    --inset: 2% 5%;
+    background: var(--vertical) center/135% 150%;
+  }
+  .split .copy {
+    text-align: center;
+  }
+}
+@media (max-width: 768px) {
+  .watch {
+    order: 0;
+    margin: 0;
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  dialog :is(video, iframe, .soon) {
+    width: 100%;
+    border-radius: 0;
+  }
+  .celebration {
+    inset: auto 0 0;
+    height: var(--sheet);
+    translate: none;
+    border-radius: 0;
+    padding-top: 10dvh;
+    overflow: hidden;
+    background: none;
+  }
+  .celebration span {
+    position: relative;
+    z-index: 1;
+  }
+  .panel,
+  .overlay,
+  .tree .copy,
+  .picker {
+    font-size: 16px;
+  }
+  .partners button {
+    padding: 2px;
+  }
+  .room p {
+    margin: 4px 0;
+  }
+  .room article + article {
+    margin-top: 8px;
+  }
+  .room .logo img {
+    width: 44px;
+    height: 44px;
+  }
+  .room .eyebrow {
+    margin-bottom: 4px;
+  }
+  .room h2 {
+    margin-bottom: 6px;
+  }
+  .room.split {
+    --sheet: 63dvh;
+  }
+  .room.split .world {
+    top: var(--bar);
+    height: calc(37dvh - var(--bar));
+  }
+  .split .copy {
+    text-align: center;
+    line-height: 1.2;
+  }
+  .people {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .people img {
+    width: min(100%, 7dvh);
+  }
+}
+@media (width > 768px) {
+  .tree .panel {
+    --inset: 12% 10% 14%;
+  }
+  .split .people img {
+    display: block;
+    margin: 0 auto 5px;
+  }
+}
+@media (max-width: 768px) {
+  .tree .eyebrow {
+    display: none;
+  }
+  .partners {
+    grid-template-columns: repeat(4, 1fr);
+    font-size: 13px;
+    gap: 0;
+  }
+  .split .group {
+    float: left;
+    width: 40%;
+    height: auto;
+    margin: 3px 10px 0 0;
+  }
+  .split p {
+    text-align: left;
+  }
+  .room.split .panel {
+    --inset: 4% 3vw 8px;
+  }
+  .split .people {
+    grid-template-columns: 1fr 1fr 1fr 1.65fr 1.25fr;
+    gap: 1px;
   }
 }
