@@ -854,10 +854,46 @@ article {
   height: calc(4dvh + 22px);
   pointer-events: none;
 }
+.house-sheet[data-visible="false"] {
+  visibility: hidden;
+}
 .house-sheet button {
   pointer-events: auto;
 }
 @media (max-width: 768px) {
+  /* Keep the original horizontal crop and size all plates together. */
+  .stage {
+    --sheet-height: var(--mid-sheet);
+  }
+  .stage[data-approach="true"] {
+    --sheet-height: calc(
+      var(--wide-sheet) + (var(--mid-sheet) - var(--wide-sheet)) * var(--progress)
+    );
+  }
+  .stage[data-final="true"],
+  .night {
+    --sheet-height: var(--night-sheet);
+  }
+  /* Crossfade the sheets with their frames, keeping their top edges together. */
+  [data-approach="true"] .intro {
+    opacity: 1;
+    translate: 0 calc(var(--wide-sheet) - var(--sheet-height));
+  }
+  [data-approach="true"] .intro .paper-content {
+    opacity: clamp(0, (0.65 - var(--progress)) / 0.3, 1);
+  }
+  [data-approach="true"] .house-sheet {
+    visibility: visible;
+    translate: 0 calc(var(--mid-sheet) - var(--sheet-height));
+  }
+  :is(.wide, .mid, .night) .world {
+    top: var(--bar);
+    --plate-width: calc(min(76.22vw, 40dvh) * 1.6);
+    width: var(--plate-width);
+    left: min(100vw - var(--plate-width), 50vw - var(--plate-width) / 2);
+    height: calc(100dvh - var(--bar) - var(--sheet-height, 58dvh) + 8px);
+    background-size: 100% 100%;
+  }
   .room {
     display: flex;
     flex-direction: column;

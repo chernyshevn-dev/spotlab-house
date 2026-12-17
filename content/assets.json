@@ -5,7 +5,7 @@
   "panelCorner": "",
   "facade": {
     "wide": "assets/r15/wide-day.webp",
-    "mid": "assets/r15/mid-day.webp",
+    "mid": "assets/r15/mid-day-r15e.webp",
     "width": 1440,
     "height": 900,
     "wideSize": {
@@ -57,7 +57,7 @@
   },
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {
-    "dark": "assets/r15/dark.webp",
+    "dark": "assets/r15/dark-r15e.webp",
     "lit": {
       "elderly": "assets/v14/windows-light/lit-elderly.webp",
       "kids": "assets/v14/windows-light/lit-kids.webp",
