@@ -1419,3 +1419,32 @@ dialog .soon {
     overflow: auto;
   }
 }
+
+.sheet-spruce {
+  display: none;
+  pointer-events: none;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .paper:has(> .sheet-spruce) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    overflow: clip;
+    overflow-clip-margin: border-box;
+    isolation: isolate;
+  }
+  .sheet-spruce {
+    display: block;
+    position: absolute;
+    inset: auto -1px -1px;
+    z-index: -1;
+    max-height: calc(100vw * 220 / 390);
+    /* Crop from the transparent end and soften the new top edge. */
+    background: center bottom / 100% auto no-repeat;
+    mask-image: linear-gradient(transparent, black 50%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .thanks .sheet-spruce {
+      animation: appear 0.45s both;
+    }
+  }
+}

@@ -3,6 +3,12 @@
   "panelGarland": "assets/r15/plate-decor-1440.webp",
   "panelGarlandMobile": "assets/r15/plate-decor-390.webp",
   "panelCorner": "",
+  "sheetSpruce": {
+    "day": "assets/r17/spruce-strip-390-r17.webp",
+    "day2x": "assets/r17/spruce-strip-780-r17.webp",
+    "night": "assets/r17/spruce-strip-night-390-r17.webp",
+    "night2x": "assets/r17/spruce-strip-night-780-r17.webp"
+  },
   "facade": {
     "wide": "assets/r15/wide-day.webp",
     "mid": "assets/r15/mid-day-r15e.webp",

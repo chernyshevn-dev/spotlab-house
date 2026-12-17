@@ -56,14 +56,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   const checkPanel = async (selector: string, wide: boolean) => {
     const panel = page.locator(selector);
     const rect = (await panel.boundingBox())!;
-    await expect(panel).toHaveCSS("border-radius", "24px");
+    const decorated = mobile && (await panel.locator(".sheet-spruce").count()) > 0;
+    await expect(panel).toHaveCSS(
+      "border-radius",
+      decorated ? "24px 24px 0px 0px" : "24px",
+    );
     await expect(panel).toHaveCSS("backdrop-filter", /blur/);
     await expect(panel).toHaveCSS("background-image", "none");
     if (mobile && wide) {
       expect(rect.height).toBeLessThanOrEqual(viewport!.height * 0.72);
       expect(rect.width).toBe(viewport!.width);
       expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 0);
-      await expect(panel).toHaveCSS("overflow", "hidden");
+      await expect(panel).toHaveCSS("overflow", decorated ? "clip" : "hidden");
       const scroll = panel.locator(".scroll");
       await expect(scroll).toHaveJSProperty("scrollTop", 0);
       const area = (await scroll.boundingBox())!;
@@ -98,6 +102,29 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       name,
       { timeout: 10000 },
     );
+    const spruce = page.locator(".frame:not([inert]) .sheet-spruce:visible");
+    if (mobile && ["wide", "mid", "night"].includes(name)) {
+      await expect(spruce).toHaveCount(1);
+      const variant = name === "night" ? "night" : "day";
+      await expect(spruce).toHaveCSS(
+        "background-image",
+        new RegExp(assets.sheetSpruce[variant]),
+      );
+      const rect = (await spruce.boundingBox())!;
+      expect(rect.width).toBeCloseTo(viewport!.width, 1);
+      expect(rect.y + rect.height).toBeCloseTo(viewport!.height, 1);
+      const bottom = await spruce.evaluate((el) => {
+        const items = el.parentElement!.querySelectorAll(
+          "button, .progress, .picker, .scroll, small",
+        );
+        return Math.max(
+          ...Array.from(items, (item) => item.getBoundingClientRect().bottom),
+        );
+      });
+      expect(bottom).toBeLessThanOrEqual(rect.y);
+    } else {
+      await expect(spruce).toHaveCount(0);
+    }
     expect(await header()).toEqual(initial);
     await expect(page.locator("header")).toHaveCSS(
       "height",

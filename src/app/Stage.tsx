@@ -55,6 +55,48 @@ const paper = {
   "--wide-aspect": assets.panels.wideAspect,
 } as CSSProperties;
 
+function SheetSpruce({ variant }: { variant: "day" | "night" }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const path = assets.sheetSpruce[variant];
+  const retina = assets.sheetSpruce[`${variant}2x`];
+  useLayoutEffect(() => {
+    const strip = ref.current;
+    if (!strip) return;
+    const sheet = strip.parentElement!;
+    const content = sheet.querySelectorAll(
+      ".paper-content, .picker, .progress, .back",
+    );
+    const update = () => {
+      const { bottom, width } = sheet.getBoundingClientRect();
+      const last = Math.max(
+        ...Array.from(content, (el) => el.getBoundingClientRect().bottom),
+      );
+      const space = bottom - last;
+      // Leave enough room for both the fade and the lower branches.
+      strip.style.height = space >= width * 0.2 ? space + "px" : "0";
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(sheet);
+    content.forEach(el => observer.observe(el));
+    update();
+    return () => observer.disconnect();
+  }, []);
+  if (!path) return null;
+  const normal = image(path).backgroundImage;
+  return (
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className="sheet-spruce"
+      style={{
+        backgroundImage: retina
+          ? `image-set(${normal} 1x, ${image(retina).backgroundImage} 2x)`
+          : normal,
+      }}
+    />
+  );
+}
+
 function PanelDecor() {
   return (
     <>
@@ -84,10 +126,12 @@ function PanelDecor() {
 
 function Panel({
   as: Tag = "div",
+  spruce,
   children,
   className = "",
   ...props
 }: {
+  spruce?: "day" | "night";
   as?: "aside" | "div" | "nav" | "p";
   className?: string;
   children: ReactNode;
@@ -113,6 +157,7 @@ function Panel({
   const Content = Tag === "p" ? "span" : "div";
   return (
     <Tag {...props} className={"paper " + className} style={paper}>
+      {spruce && <SheetSpruce variant={spruce} />}
       {Tag !== "nav" && <PanelDecor />}
       <Content ref={content} className="paper-content">
         {children}
@@ -457,7 +502,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   }
 
   const finalPanel = (hint: boolean) => (
-    <Panel className={hint ? "overlay final-hint" : "overlay thanks"}>
+    <Panel
+      spruce={hint ? undefined : "night"}
+      className={hint ? "overlay final-hint" : "overlay thanks"}
+    >
       {hint && (
         <div className="celebration" role="status">
           {site.final.hint}
@@ -663,7 +711,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       ))}
                 </div>
                 {frame.kind === "wide" && (
-                  <Panel className="overlay intro">
+                  <Panel className="overlay intro" spruce="day">
                     <ScrollText>
                       <div className="eyebrow">{site.hero.eyebrow}</div>
                       <h1>{site.hero.h1}</h1>
@@ -683,6 +731,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     className="paper house-sheet"
                     data-visible={show || midSheet}
                   >
+                    <SheetSpruce variant="day" />
                     <PanelDecor />
                     <div className="picker">
                       <p role="status">{site.house.hint}</p>
