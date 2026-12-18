@@ -81,14 +81,14 @@ function SheetSpruce({ variant }: { variant: "day" | "night" }) {
 }
 
 function PanelDecor() {
-  return assets.panelDecor ? (
+  return assets.paperDecor ? (
     <span
       aria-hidden="true"
-      className="panel-decor"
+      className="paper-decor"
       style={
         {
-          "--decor": image(assets.panelDecor).backgroundImage,
-          "--mobile-decor": image(assets.panelDecorMobile || assets.panelDecor)
+          "--decor": image(assets.paperDecor).backgroundImage,
+          "--mobile-decor": image(assets.paperDecorMobile || assets.paperDecor)
             .backgroundImage,
         } as CSSProperties
       }
@@ -130,7 +130,7 @@ function Panel({
   return (
     <Tag {...props} className={"paper " + className}>
       {spruce && <SheetSpruce variant={spruce} />}
-      {spruce && <PanelDecor />}
+      {(spruce || Tag === "aside") && <PanelDecor />}
       <Content ref={content} className="paper-content">
         {children}
       </Content>
@@ -166,6 +166,29 @@ function warm(path: string) {
   void preload(path).catch(() => {});
 }
 
+function Arrow({ direction }: { direction: "left" | "right" | "upRight" }) {
+  const paths = {
+    left: "M14 8H2m5-5L2 8l5 5",
+    right: "M2 8h12M9 3l5 5-5 5",
+    upRight: "M3 13 13 3M4 3h9v9",
+  };
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={paths[direction]} />
+    </svg>
+  );
+}
+
 function FundLink({ fund }: { fund: Pane["funds"][number] }) {
   return (
     <a
@@ -175,6 +198,7 @@ function FundLink({ fund }: { fund: Pane["funds"][number] }) {
       rel="noopener noreferrer"
     >
       {site.ui.help}
+      <Arrow direction="upRight" />
     </a>
   );
 }
@@ -210,25 +234,7 @@ function ScrollText({ children }: { children: ReactNode }) {
 function Room({ pane }: { pane: Pane }) {
   return (
     <>
-      <div className="eyebrow">
-        {pane.detail.title}
-        {!pane.detail.title.includes(pane.label) && " · " + pane.label}
-      </div>
-      {pane.id === "team" ? (
-        <div className="team-heading">
-          <h2>{pane.detail.slogan}</h2>
-          <Image
-            className="group-photo"
-            src={asset(team.group.photo)}
-            alt={team.group.alt}
-            width={1600}
-            height={1067}
-            loading="eager"
-          />
-        </div>
-      ) : (
-        <h2>{pane.detail.slogan}</h2>
-      )}
+      <h2>{pane.detail.slogan}</h2>
       {pane.funds.map((fund) => (
         <article key={fund.id}>
           <h3>
@@ -255,19 +261,14 @@ function Room({ pane }: { pane: Pane }) {
             <p key={line}>{line}</p>
           ))}
           <strong>{pane.detail.signature}</strong>
-          <div className="people">
-            {team.people.map((person) => (
-              <figure key={person.name}>
-                <Image
-                  src={asset(person.photo)}
-                  alt=""
-                  width={96}
-                  height={120}
-                />
-                <figcaption>{person.name.replace(" ", "\n")}</figcaption>
-              </figure>
-            ))}
-          </div>
+          <Image
+            className="group-photo"
+            src={asset(team.group.photo)}
+            alt={team.group.alt}
+            width={1600}
+            height={1067}
+            loading="eager"
+          />
         </>
       )}
     </>
@@ -500,13 +501,12 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
 
   const finalPanel = (
     <Panel spruce="night" className="overlay thanks">
-      <ScrollText>
-        <h1>{site.final.title}</h1>
-        <p>{site.final.text}</p>
-        <p>{site.final.closing}</p>
-      </ScrollText>
+      <h1>{site.final.title}</h1>
+      <p>{site.final.text}</p>
+      <p>{site.final.closing}</p>
       <button className="pill" onClick={() => go(mid)}>
         {site.ui.return}
+        <Arrow direction="right" />
       </button>
     </Panel>
   );
@@ -697,13 +697,12 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                 </div>
                 {frame.kind === "wide" && (
                   <Panel className="overlay intro" spruce="day">
-                    <ScrollText>
-                      <div className="eyebrow">{site.hero.eyebrow}</div>
-                      <h1>{site.hero.h1}</h1>
-                      <p>{site.hero.lead[0]}</p>
-                    </ScrollText>
+                    <div className="eyebrow">{site.hero.eyebrow}</div>
+                    <h1>{site.hero.h1}</h1>
+                    <p>{site.hero.lead[0]}</p>
                     <button className="pill" onClick={() => go(mid)}>
                       {site.hero.button}
+                      <Arrow direction="right" />
                     </button>
                     <small>
                       <span className="wheel">{site.hero.gesture}</span>
@@ -722,7 +721,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     <div className="progress" role="status">
                       Зажжено {visited.size} из {stops.length}
                     </div>
-                    <button className="back" onClick={() => back()}>
+                    <button className="secondary back" onClick={() => back()}>
+                      <Arrow direction="left" />
                       {site.ui.start}
                     </button>
                   </div>
@@ -753,7 +753,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       )}
                     </ScrollText>
                     <div className="actions">
-                      <button onClick={() => back()}>{site.ui.back}</button>
+                      <button className="secondary" onClick={() => back()}>
+                        <Arrow direction="left" />
+                        {site.ui.back}
+                      </button>
                       {frame.kind === "room" &&
                         (finished || visited.size < stops.length) &&
                         !(frame.pane === teamRoom && visited.has(tree.id)) && (
@@ -770,6 +773,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                             {frame.pane !== teamRoom
                               ? site.ui.next
                               : site.ui.nextTree}
+                            <Arrow direction="right" />
                           </button>
                         )}
                     </div>

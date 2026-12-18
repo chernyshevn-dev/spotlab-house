@@ -61,19 +61,48 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     await expect(scene).toHaveAttribute("data-scene", kind);
     await expect(panel).toBeInViewport({ ratio: 0.999 });
     expect(await page.locator("header").boundingBox()).toEqual(header);
-    await expect(panel.locator(".panel-decor")).toHaveCount(
-      kind === "wide" || kind === "night" ? 1 : 0,
+    await expect(panel.locator(".paper-decor")).toHaveCount(
+      kind === "mid" ? 0 : 1,
     );
     await settleHeader();
     if (!mobile) {
       expect(
-        await page.locator("header").evaluate((el) =>
-          getComputedStyle(el, "::before").backgroundImage,
-        ),
+        await page
+          .locator("header")
+          .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
       ).toContain("linear-gradient");
     }
     const issues = await panel.evaluate((el) => {
       const errors: string[] = [];
+      if (el.closest(".room") && el.querySelector(".eyebrow"))
+        errors.push("room eyebrow");
+      for (const button of document.querySelectorAll("button,a")) {
+        if (
+          /[←→↗]/.test(
+            button.textContent! + getComputedStyle(button, "::after").content,
+          )
+        )
+          errors.push("unicode arrow");
+      }
+      for (const button of el.querySelectorAll(".actions button")) {
+        const svg = button
+          .querySelector("svg[aria-hidden=true]")!
+          .getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(
+          Array.from(button.childNodes).find(
+            (n) => n.nodeType === Node.TEXT_NODE,
+          )!,
+        );
+        const label = range.getBoundingClientRect();
+        const gap = Math.max(svg.left - label.right, label.left - svg.right);
+        if (
+          gap < 8 ||
+          gap > 12 ||
+          Math.abs(button.getBoundingClientRect().height - 44) > 0.5
+        )
+          errors.push("action geometry " + gap);
+      }
       const rect = el.getBoundingClientRect();
       const heading = el.querySelector("h2");
       if (
@@ -91,10 +120,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         errors.push("page overflow");
       for (const node of [
         el,
-        ...el.querySelectorAll(".scroll,.paper-content,.grid,.choice,figure"),
+        ...el.querySelectorAll(".scroll,.paper-content,.grid,.choice"),
       ]) {
         if (
-          node.scrollHeight > node.clientHeight + 1 ||
+          node.scrollHeight >
+            node.clientHeight + (node.matches(".scroll") ? 0 : 1) ||
           node.scrollWidth > node.clientWidth + 1
         )
           errors.push(
@@ -106,7 +136,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
               ],
           );
       }
-      for (const node of el.querySelectorAll("h1,h2,h3,button,a,figcaption")) {
+      for (const node of el.querySelectorAll("h1,h2,h3,button,a")) {
         const r = node.getBoundingClientRect();
         if (!r.width) continue;
         if (
@@ -115,7 +145,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
           r.right > innerWidth
         )
           errors.push(node.textContent!);
-        if (innerWidth < 768 && node.matches("button,a") && r.height < 44)
+        if (node.matches("a.pill") && r.height !== 36)
+          errors.push("fund height");
+        if (innerWidth < 768 && node.matches("button") && r.height < 44)
           errors.push("small target");
       }
       return errors;
@@ -305,19 +337,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       await expect
         .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
         .toBeGreaterThan(0);
-      await expect(panel.locator("figure")).toHaveCount(5);
-      if (mobile) {
-        const lines = await panel
-          .locator("figcaption")
-          .evaluateAll((nodes) =>
-            nodes.map((n) =>
-              Math.round(
-                n.clientHeight / parseFloat(getComputedStyle(n).lineHeight),
-              ),
-            ),
-          );
-        expect(lines).toEqual([2, 2, 2, 2, 2]);
-      }
+      await expect(panel.locator(".people,figure")).toHaveCount(0);
+      const signature = (await panel.locator("strong").boundingBox())!;
+      expect((await photo.boundingBox())!.y).toBeGreaterThan(
+        signature.y + signature.height,
+      );
     }
     await panel.locator(".actions .pill").click();
   }

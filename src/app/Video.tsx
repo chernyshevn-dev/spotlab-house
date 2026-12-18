@@ -45,7 +45,16 @@ export function Video({ onOpen }: { onOpen: () => void }) {
           dialog.current!.showModal();
         }}
       >
-        <span aria-hidden="true">▶︎</span> {video.button}
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+        >
+          <path d="M4 2v12l10-6z" />
+        </svg>
+        {video.button}
       </button>
       <dialog
         ref={dialog}
@@ -66,7 +75,17 @@ export function Video({ onOpen }: { onOpen: () => void }) {
           aria-label="Закрыть ролик"
           onClick={() => dialog.current!.close()}
         >
-          ×
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          >
+            <path d="M3 3l10 10M13 3 3 13" />
+          </svg>
         </button>
         {open &&
           (!video.src ? (
