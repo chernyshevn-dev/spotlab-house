@@ -176,7 +176,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         expect(world.y + world.height).toBeCloseTo(r.y, 0);
         await expect(page.locator(".tree .backdrop")).toBeHidden();
         // The last strip of snow must cover every column, including both edges.
-        const snow = await sharp(await page.screenshot())
+        // Hide the overhanging branch only while sampling the snow behind it.
+        const snow = await sharp(
+          await page.screenshot({
+            style: ".tree .paper-decor { visibility: hidden }",
+          }),
+        )
           .extract({ left: 0, top: Math.floor(r.y) - 2, width, height: 1 })
           .greyscale()
           .raw()

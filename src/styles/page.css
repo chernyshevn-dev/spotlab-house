@@ -422,30 +422,41 @@ nav .paper-content {
 nav[data-open="true"] {
   background: rgba(86, 74, 64, 0.9);
   color: #f7f1e5;
-  text-shadow: 0 1px 2px rgba(24, 20, 16, 0.28);
-  border: 1px solid rgba(255, 247, 236, 0.28);
-  border-radius: 20px;
+  text-shadow:
+    0 0 1px #301c12,
+    0 1px 3px rgba(40, 23, 12, 0.85),
+    0 0 6px rgba(40, 23, 12, 0.55);
+  border: 1px solid rgba(255, 245, 232, 0.33);
+  border-radius: 30px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 250, 242, 0.26),
-    0 24px 60px -20px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 248, 238, 0.22),
+    0 16px 44px -16px rgba(48, 28, 16, 0.26);
 }
 @supports (backdrop-filter: blur(1px)) {
   .paper:not(nav),
   nav[data-open="true"] {
     background: linear-gradient(
       160deg,
-      rgba(136, 122, 109, 0.48),
-      rgba(92, 82, 74, 0.42)
+      rgba(148, 122, 102, 0.34),
+      rgba(101, 80, 68, 0.4)
     );
-    backdrop-filter: blur(26px) saturate(1.18)
-      brightness(var(--glass-brightness, 0.4))
-      contrast(var(--glass-contrast, 0.94));
+    backdrop-filter: blur(20px) saturate(1.12);
   }
+  /* The picker sits directly over bright snow before the zoom. */
+  .paper.house-sheet {
+    background: rgba(57, 43, 35, 0.4);
+  }
+}
+.paper :is(.choice, .partners button, .secondary) {
+  text-shadow: inherit;
 }
 .paper-decor {
   position: absolute;
-  inset: -8px 0 auto auto;
-  width: min(100%, 749px);
+  inset: -1px 1% auto auto;
+  width: min(94%, 700px);
+  /* Align the wire at (90, 121) with the top edge of the 1400px artwork. */
+  transform-origin: top right;
+  transform: rotate(5.4deg);
   aspect-ratio: 1400/400;
   pointer-events: none;
   background: var(--decor) center top/100% auto no-repeat;
@@ -739,18 +750,18 @@ article p {
     inset: var(--sheet-top) 0 0;
     width: 100%;
   }
+  .frame:has(.paper) {
+    background: radial-gradient(ellipse at 12% 48%, #b3937b, transparent 56%),
+      linear-gradient(130deg, #574237, #867469 70%, #423e30);
+  }
   .paper:not(nav) {
-    /* Mobile sheets sit over a flat dark canvas below the artwork. */
-    --glass-brightness: 0.32;
-    --glass-contrast: 0.55;
-    border-radius: 16px 16px 0 0;
+    border-radius: 30px 30px 0 0;
   }
   .overlay .paper-content {
     padding: 28px 24px 0;
   }
   .paper-decor {
     background-image: var(--mobile-decor);
-    top: -2px;
   }
   .overlay :is(h1, h2) {
     font-size: clamp(30px, 8.5vw, 40px);
@@ -1072,8 +1083,21 @@ article p {
 }
 
 :is(.overlay, .panel).paper .paper-content {
-  /* Reserve the full canvas height so even the longest ribbon clears the copy. */
-  padding-top: min(28.6%, 214px);
+  padding-top: min(17%, 127px);
+}
+/* Only the first line beside the bow needs to clear the ribbons. */
+.room .panel h2::before,
+.thanks h1::before {
+  content: "";
+  float: right;
+  width: 23%;
+  height: 1em;
+}
+.paper :is(h1, h2, h3) {
+  text-shadow:
+    0 0 1px rgba(48, 28, 18, 0.65),
+    0 1px 3px rgba(40, 23, 12, 0.7),
+    0 0 6px rgba(40, 23, 12, 0.45);
 }
 .split p {
   margin-block: 4px;
@@ -1091,6 +1115,7 @@ article p {
 }
 @media (max-width: 768px) {
   .tree .panel .paper-content {
+    padding-top: 18%;
     max-height: calc(100dvh - var(--bar) - 155px);
     gap: 4px;
     padding-bottom: 8px;
@@ -1113,6 +1138,9 @@ article p {
   }
   .tree .panel .paper-content {
     max-height: calc(100dvh - var(--bar) - 104px);
+  }
+  .tree .panel h2 {
+    padding-top: 12px;
   }
   .partners {
     grid-template-columns: repeat(4, 1fr);
