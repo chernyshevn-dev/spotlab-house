@@ -260,8 +260,17 @@ body:has(.stage[aria-busy="true"]) nav {
   transform: none;
 }
 [data-approach="true"] .mid {
-  --fade: clamp(0, (var(--progress) - 0.65) / 0.3, 1);
-  opacity: calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
+  --fade: clamp(0, (var(--progress) - 0.88) / 0.12, 1);
+  --alpha: calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
+  /* The porch differs most between plates. Blend it only briefly, with
+     a feathered boundary across the balcony. */
+  --porch: clamp(0, (var(--progress) - 0.925) / 0.02, 1);
+  --porch-alpha: calc(var(--porch) * var(--porch) * (3 - 2 * var(--porch)));
+  --balcony: calc(50dvh + max(10dvh, 6.25vw));
+  mask-image: linear-gradient(
+    rgb(0 0 0 / var(--alpha)) calc(var(--balcony) - 4dvh),
+    rgb(0 0 0 / var(--porch-alpha)) calc(var(--balcony) + 4dvh)
+  );
 }
 .intro {
   opacity: clamp(0, 1 - var(--progress) / 0.35, 1);
@@ -295,15 +304,8 @@ body:has(.stage[aria-busy="true"]) nav {
   width: calc(100% * var(--crop-w));
   height: calc(100% * var(--crop-h));
 }
-/* Blend the full mid plates into the wider sky and street. */
 .all-lit {
   mask-size: 100% 100%;
-}
-.wide .dark {
-  mask-image:
-    linear-gradient(to right, transparent, black 8%, black 92%, transparent),
-    linear-gradient(transparent, black 10%, black 90%, transparent);
-  mask-composite: intersect;
 }
 .hotspot,
 .ball,
@@ -411,22 +413,8 @@ nav .paper-content {
 }
 .light,
 .all-lit {
-  /* Connected along the top edge of the three overlapping column bounds
-    x=[341,560), [577,802), [823,1051). No pixels from the old tree. */
-  clip-path: polygon(
-    23.681% 16.667%,
-    72.986% 16.667%,
-    72.986% 65.222%,
-    57.153% 65.222%,
-    57.153% 16.667%,
-    55.694% 16.667%,
-    55.694% 43.889%,
-    40.07% 43.889%,
-    40.07% 16.667%,
-    38.889% 16.667%,
-    38.889% 65.222%,
-    23.681% 65.222%
-  );
+  clip-path: url(#window-glass);
+  transform-origin: top left;
 }
 .ball {
   aspect-ratio: 1;
@@ -756,6 +744,9 @@ article p {
     top: var(--bar);
     left: calc(50vw - var(--scene) * 0.8);
   }
+  [data-approach="true"] .mid {
+    --balcony: calc(var(--bar) + var(--scene) * 0.6);
+  }
   .overlay,
   .house-sheet {
     inset: var(--sheet-top) 0 0;
@@ -919,6 +910,7 @@ article p {
     transform: none;
   }
   [data-approach="true"] .mid {
+    mask-image: none;
     opacity: var(--progress);
   }
   [data-approach="true"] .house-sheet,

@@ -254,6 +254,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     index++;
   }
   await check("wide");
+  await expect(page.locator(".wide .dark")).toHaveCount(0);
+  if (!mobile) {
+    for (const [i, preview] of (
+      await page.locator(".preview").all()
+    ).entries()) {
+      await preview.hover();
+      await expect(page.locator(".wide .light").nth(i)).toHaveCSS(
+        "opacity",
+        "1",
+      );
+    }
+  }
   await page.locator(".intro button").click();
   await check("mid");
   const rail = page.locator(".choice");

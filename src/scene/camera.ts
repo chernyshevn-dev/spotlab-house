@@ -104,7 +104,7 @@ export async function transition(
   const forward = from.kind === "mid" && detail(to);
   const fade = [{ opacity: 0 }, { opacity: 1 }];
   if (reduced || from.kind === "night" || to.kind === "night") {
-    play(incoming, fade, reduced ? 200 : 900, 0, "ease-in-out");
+    play(incoming, fade, reduced ? 200 : 180, 0, "ease-in-out");
   } else if (forward || reverse) {
     const facade = reverse ? incoming : outgoing;
     const room = reverse ? outgoing : incoming;
