@@ -3,8 +3,8 @@
   "panelGarland": "",
   "panelGarlandMobile": "",
   "panelCorner": "",
-  "paperDecor": "assets/r19/plate-decor-1440-r19.webp",
-  "paperDecorMobile": "assets/r19/plate-decor-390-r19.webp",
+  "paperDecor": "assets/r20/plate-decor-r20.webp",
+  "paperDecorMobile": "assets/r20/plate-decor-r20.webp",
   "sheetSpruce": {
     "day": "assets/r17/spruce-strip-390-r17.webp",
     "day2x": "assets/r17/spruce-strip-780-r17.webp",
@@ -37,7 +37,7 @@
     "kids": "assets/rooms/kids.webp",
     "special": "assets/rooms/special.webp",
     "animals": "assets/rooms/animals.webp",
-    "team": "assets/rooms/team.webp"
+    "team": "assets/r20/room-team-r20.webp"
   },
   "panels": {
     "verticalAspect": "928 / 1348",
