@@ -24,11 +24,7 @@ export class Dolly {
     const unit =
       event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
     const value = this.target + (event.deltaY * unit) / 1000;
-    // Keep small reverse deltas even while the hotspots are still active.
-    this.target =
-      value >= 0.98 && this.progress < 0.98 && event.deltaY > 0
-        ? 1
-        : Math.min(1, Math.max(0, value));
+    this.target = Math.min(1, Math.max(0, value));
     if (this.frame) return;
 
     let last = performance.now();
@@ -38,9 +34,9 @@ export class Dolly {
       last = now;
       const p =
         Math.abs(gap) < 0.001 ? this.target : this.progress + gap * alpha;
-      const wasMid = this.progress >= 0.98;
+      const wasMid = this.progress === 1;
       this.draw(stage, p);
-      if (wasMid !== p >= 0.98) onChange(p >= 0.98);
+      if (wasMid !== (p === 1)) onChange(p === 1);
       this.frame = p === this.target ? 0 : requestAnimationFrame(tick);
     };
     this.frame = requestAnimationFrame(tick);
@@ -50,13 +46,15 @@ export class Dolly {
     this.stop();
     const start = this.progress;
     this.target = mid ? 1 : 0;
-    const begin = performance.now();
+    if (reduced) {
+      this.draw(stage, this.target);
+      return Promise.resolve();
+    }
+    let begin: number | undefined;
     return new Promise<void>((resolve) => {
       const tick = (now: number) => {
-        const t = Math.max(
-          0,
-          Math.min(1, (now - begin) / (reduced ? 200 : 900)),
-        );
+        begin ??= now;
+        const t = Math.min(1, (now - begin) / 900);
         // Invert the x coordinate of cubic-bezier(.22,1,.36,1).
         let lo = 0,
           hi = 1;
@@ -66,7 +64,7 @@ export class Dolly {
             lo = u;
           else hi = u;
         }
-        const ease = reduced || t === 1 ? t : 1 - (1 - hi) ** 3;
+        const ease = t === 1 ? t : 1 - (1 - hi) ** 3;
         this.draw(stage, start + (this.target - start) * ease);
         if (t < 1) this.frame = requestAnimationFrame(tick);
         else {

@@ -394,7 +394,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           current === step
         ) {
           await dolly.move(stage.current!, step.kind === "mid", reduced);
-        } else {
+        } else if (current.kind !== "night" && step.kind !== "night") {
           flushSync(() => {
             setNext(step);
           });

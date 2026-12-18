@@ -365,7 +365,6 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     "true",
   );
   await panel.locator(".actions button").click();
-  await expect(page.locator(".mid .all-lit")).toBeAttached();
   await check("night");
   await expect(page.locator(".night .world")).toHaveCSS(
     "background-image",
@@ -375,6 +374,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await unchanged(true);
   await panel.locator("button").click();
   await expect(scene).toHaveAttribute("data-scene", "mid");
+  await expect(page.locator(".mid .all-lit")).toBeAttached();
   await expect(page.locator(".progress")).toHaveText("Зажжено 6 из 6");
   await settleHeader();
   await page.mouse.move(0, 0);
@@ -388,6 +388,9 @@ test("reduced motion, rail focus, video and return", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openScene(page);
+  await expect(page.locator(".mid .world")).toBeHidden();
+  if (viewport!.width >= 1024)
+    await expect(page.locator(".house-sheet")).toHaveCSS("opacity", "0");
   if (viewport!.width < 768) await page.locator(".menu").click();
   await page.getByText(site.nav.house, { exact: true }).click();
   await expect(page.locator(".choice").first()).toBeFocused();
@@ -456,5 +459,31 @@ test("optical zoom and dissolve keep continuous exposure", async ({
       document.getAnimations().forEach((a) => a.finish()),
     );
     await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  }
+});
+
+test("only one facade is visible at each scroll stop", async ({
+  page,
+  viewport,
+}) => {
+  test.skip(viewport!.width !== 1440);
+  await openScene(page);
+  const stage = page.locator("main");
+  let previous = 0;
+  for (const stop of [935, 990, 1000, 990, 935]) {
+    await stage.dispatchEvent("wheel", { deltaY: stop - previous });
+    previous = stop;
+    await expect
+      .poll(() =>
+        stage.evaluate((el) =>
+          Number(getComputedStyle(el).getPropertyValue("--progress")),
+        ),
+      )
+      .toBeCloseTo(stop / 1000, 6);
+    const mid = stop === 1000;
+    await expect(page.locator(".mid .world")).toBeVisible({ visible: mid });
+    await expect(page.locator(".wide .world")).toBeVisible({ visible: !mid });
+    await expect(page.locator(".mid")).toHaveCSS("mask-image", "none");
+    await expect(stage).toHaveAttribute("data-scene", mid ? "mid" : "wide");
   }
 });

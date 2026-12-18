@@ -247,30 +247,17 @@ body:has(.stage[aria-busy="true"]) nav {
     --start-x: 0px;
   }
 }
-[data-approach="true"] .world {
+[data-approach="true"] .wide .world {
   transform-origin: top left;
   transform: var(--camera);
 }
-[data-approach="true"] .mid .world {
-  transform: var(--camera) translate(var(--crop-x), var(--crop-y))
-    scale(var(--crop-w), var(--crop-h));
+/* Keep the sheet independent of the hard cut between the two facades. */
+[data-approach="true"]:not([data-at-mid]) .mid {
+  background: transparent;
 }
-/* Drop the inverse crop at rest so hover cannot resample the facade. */
-[data-approach="true"][data-at-mid] .mid .world {
-  transform: none;
-}
-[data-approach="true"] .mid {
-  --fade: clamp(0, (var(--progress) - 0.88) / 0.12, 1);
-  --alpha: calc(var(--fade) * var(--fade) * (3 - 2 * var(--fade)));
-  /* The porch differs most between plates. Blend it only briefly, with
-     a feathered boundary across the balcony. */
-  --porch: clamp(0, (var(--progress) - 0.925) / 0.02, 1);
-  --porch-alpha: calc(var(--porch) * var(--porch) * (3 - 2 * var(--porch)));
-  --balcony: calc(50dvh + max(10dvh, 6.25vw));
-  mask-image: linear-gradient(
-    rgb(0 0 0 / var(--alpha)) calc(var(--balcony) - 4dvh),
-    rgb(0 0 0 / var(--porch-alpha)) calc(var(--balcony) + 4dvh)
-  );
+[data-approach="true"]:not([data-at-mid]) .mid .world,
+[data-approach="true"][data-at-mid] .wide {
+  visibility: hidden;
 }
 .intro {
   opacity: clamp(0, 1 - var(--progress) / 0.35, 1);
@@ -729,6 +716,9 @@ article p {
   }
 }
 @media (max-width: 1023px), (max-aspect-ratio: 6/5) {
+  [data-approach="true"]:not([data-at-mid]) .mid {
+    visibility: hidden;
+  }
   [data-approach="true"] .house-sheet,
   .intro {
     opacity: 1;
@@ -743,9 +733,6 @@ article p {
     width: calc(var(--scene) * 1.6);
     top: var(--bar);
     left: calc(50vw - var(--scene) * 0.8);
-  }
-  [data-approach="true"] .mid {
-    --balcony: calc(var(--bar) + var(--scene) * 0.6);
   }
   .overlay,
   .house-sheet {
@@ -903,19 +890,6 @@ article p {
   .overlay :is(h1, h2) {
     font-size: 28px;
     margin-bottom: 8px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-approach="true"] .world {
-    transform: none;
-  }
-  [data-approach="true"] .mid {
-    mask-image: none;
-    opacity: var(--progress);
-  }
-  [data-approach="true"] .house-sheet,
-  .intro {
-    opacity: 1;
   }
 }
 .tree {
