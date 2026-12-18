@@ -423,9 +423,9 @@ nav[data-open="true"] {
   background: rgba(86, 74, 64, 0.9);
   color: #f7f1e5;
   text-shadow:
-    0 0 1px #301c12,
-    0 1px 3px rgba(40, 23, 12, 0.85),
-    0 0 6px rgba(40, 23, 12, 0.55);
+    0 0 1px #291b14,
+    0 0 2px rgba(42, 27, 21, 0.9),
+    0 1px 4px rgba(48, 30, 20, 0.5);
   border: 1px solid rgba(255, 245, 232, 0.33);
   border-radius: 30px;
   box-shadow:
@@ -435,16 +435,8 @@ nav[data-open="true"] {
 @supports (backdrop-filter: blur(1px)) {
   .paper:not(nav),
   nav[data-open="true"] {
-    background: linear-gradient(
-      160deg,
-      rgba(148, 122, 102, 0.34),
-      rgba(101, 80, 68, 0.4)
-    );
+    background: rgba(192, 166, 149, 0.34);
     backdrop-filter: blur(20px) saturate(1.12);
-  }
-  /* The picker sits directly over bright snow before the zoom. */
-  .paper.house-sheet {
-    background: rgba(57, 43, 35, 0.4);
   }
 }
 .paper :is(.choice, .partners button, .secondary) {
@@ -750,11 +742,9 @@ article p {
     inset: var(--sheet-top) 0 0;
     width: 100%;
   }
-  .frame:has(.paper) {
-    background: radial-gradient(ellipse at 12% 48%, #b3937b, transparent 56%),
-      linear-gradient(130deg, #574237, #867469 70%, #423e30);
-  }
   .paper:not(nav) {
+    /* The mobile artwork ends above the sheet, leaving a dark canvas. */
+    background: rgba(255, 215, 198, 0.59);
     border-radius: 30px 30px 0 0;
   }
   .overlay .paper-content {
@@ -943,7 +933,7 @@ article p {
   .thanks .pill {
     margin-top: 12px;
   }
-  /* Keep the complete room height and continue the empty wall behind the panel. */
+  /* Keep the five people within the left 59% of the stage. */
   .split .backdrop {
     display: block;
     top: var(--bar);
@@ -952,7 +942,9 @@ article p {
   }
   .split .world {
     top: var(--bar);
-    background-size: auto 100%;
+    --team-width: max(90vw, (100dvh - var(--bar)) * 1.6);
+    background-size: var(--team-width) auto;
+    background-position-x: max(-5vw, (90vw - var(--team-width)) * 0.65) !important;
     mask-image: linear-gradient(to right, black 59%, transparent 67%);
     width: 100%;
     height: calc(100% - var(--bar));
@@ -1095,9 +1087,9 @@ article p {
 }
 .paper :is(h1, h2, h3) {
   text-shadow:
-    0 0 1px rgba(48, 28, 18, 0.65),
-    0 1px 3px rgba(40, 23, 12, 0.7),
-    0 0 6px rgba(40, 23, 12, 0.45);
+    0 0 1px rgba(48, 28, 18, 0.76),
+    0 1px 3px rgba(40, 23, 12, 0.72),
+    0 0 5px rgba(40, 23, 12, 0.38);
 }
 .split p {
   margin-block: 4px;

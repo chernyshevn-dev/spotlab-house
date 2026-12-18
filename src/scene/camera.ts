@@ -110,21 +110,29 @@ export async function transition(
     const room = reverse ? outgoing : incoming;
     const world = facade.querySelector<HTMLElement>(".world")!;
     const frames = zoom(world, reverse ? from : to);
-    play(world, reverse ? frames.reverse() : frames, reverse ? 700 : 800);
-    // On phones the bright facade replaces a dark sheet covering two thirds
-    // of the screen. Ease that exposure change over the whole camera move.
-    if (matchMedia("(max-width: 768px)").matches) {
-      const exposure = reverse ? [1, 0.48, 0.65, 1, 1] : [1, 0.78, 0.8, 1, 1];
-      play(
-        world,
-        exposure.map((opacity) => ({ opacity })),
-        reverse ? 700 : 800,
-        0,
-        "linear",
-      );
+    if (reverse) {
+      play(world, frames.reverse(), 700);
+    } else {
+      play(world, frames, 800, 0, "ease-in-out");
+      // Ease the bright facade into the area uncovered by the mobile sheet.
+      if (matchMedia("(max-width: 768px)").matches) {
+        play(
+          world,
+          [1, 0.78, 0.8, 1, 1].map((opacity) => ({ opacity })),
+          800,
+          0,
+          "linear",
+        );
+      }
     }
     const sheet = facade.querySelector<HTMLElement>(".house-sheet")!;
-    play(sheet, reverse ? fade : [...fade].reverse(), 200, reverse ? 500 : 0);
+    play(
+      sheet,
+      reverse ? fade : [...fade].reverse(),
+      500,
+      reverse ? 200 : 0,
+      "linear",
+    );
     if (reverse) {
       room.style.zIndex = "1";
       play(
