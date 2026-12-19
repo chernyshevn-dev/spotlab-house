@@ -1,3 +1,4 @@
+import "@fontsource/lora/400.css";
 import "@fontsource/lora/600.css";
 import "@fontsource/dela-gothic-one/cyrillic.css";
 import "@fontsource/dela-gothic-one/latin.css";

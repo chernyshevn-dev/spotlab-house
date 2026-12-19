@@ -21,6 +21,7 @@ it("ships the referenced artwork", () => {
     assets.facade.mid,
     assets.tree.close,
     assets.final.image,
+    ...Object.values(assets.portrait),
     ...Object.values(assets.sheetSpruce).filter(Boolean),
     ...[
       assets.panelGarland,

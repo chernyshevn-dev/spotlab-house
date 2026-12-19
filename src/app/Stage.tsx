@@ -8,6 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { Snow } from "./Snow";
+import video from "../../content/video.json";
 import { Video } from "./Video";
 import { Dolly } from "../scene/dolly";
 import { flushSync } from "react-dom";
@@ -139,6 +141,10 @@ function Panel({
 }
 
 const facadeStyle = {
+  "--sky-day": image(assets.portrait.sky).backgroundImage,
+  "--sky-night": image(assets.portrait.nightSky).backgroundImage,
+  "--street": image(assets.portrait.street).backgroundImage,
+  "--facade": image(assets.facade.mid).backgroundImage,
   "--crop-x": midInWide.x + "%",
   "--crop-y": midInWide.y + "%",
   "--crop-w": midInWide.w / 100,
@@ -339,6 +345,15 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [shot, setShot] = useState<Shot>(wide);
   const [next, setNext] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const watch = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  function openVideo() {
+    setMenu(false);
+    touch.current = null;
+    if (!locked.current) dolly.stop();
+    setPlaying(true);
+  }
   const [menu, setMenu] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState<number | null>(null);
@@ -394,7 +409,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           current === step
         ) {
           await dolly.move(stage.current!, step.kind === "mid", reduced);
-        } else if (current.kind !== "night" && step.kind !== "night") {
+        } else {
           flushSync(() => {
             setNext(step);
           });
@@ -435,6 +450,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       assets.tree.close,
       assets.final.image,
     ].forEach(warm);
+    if (matchMedia("(max-width: 768px) and (orientation: portrait)").matches)
+      warm(assets.portrait.nightSky);
     return () => dolly.stop();
   }, [dolly]);
   useEffect(() => {
@@ -601,21 +618,57 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         ) : (
           <strong className="brand">{site.brand}</strong>
         )}
-        <Video
-          onOpen={() => {
-            setMenu(false);
-            touch.current = null;
-            if (!locked.current) dolly.stop();
-          }}
-        />
         <button
+          className="watch"
+          ref={watch}
+          aria-haspopup="dialog"
+          onClick={openVideo}
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+          >
+            <path d="M4 2v12l10-6z" />
+          </svg>
+          {video.button}
+        </button>
+        {playing && (
+          <Video
+            onClose={() => {
+              setPlaying(false);
+              (watch.current?.offsetWidth
+                ? watch.current
+                : menuButton.current
+              )?.focus();
+            }}
+          />
+        )}
+        <button
+          ref={menuButton}
           className="menu"
+          aria-label={site.nav.menu}
           aria-expanded={menu}
           aria-controls="navigation"
           disabled={busy}
           onClick={() => setMenu(!menu)}
         >
-          {site.nav.menu}
+          <span>{site.nav.menu}</span>
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path
+              d={menu ? "M4 4L20 20M4 20L20 4" : "M0 6H24M0 12H17M0 18H24"}
+            />
+          </svg>
         </button>
         <Panel as="nav" id="navigation" data-open={menu}>
           {navigation.map(([label, target]) => (
@@ -628,6 +681,9 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               {label}
             </button>
           ))}
+          <button className="watch" aria-haspopup="dialog" onClick={openVideo}>
+            {video.button}
+          </button>
         </Panel>
       </header>
       <svg
@@ -842,6 +898,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
             {site.ui.error}
           </Panel>
         )}
+        {(approach || shot.kind === "night" || shot.kind === "mid") && <Snow />}
       </main>
     </>
   );

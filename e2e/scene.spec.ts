@@ -45,7 +45,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     "summary_large_image",
   );
   const { width, height } = viewport!;
-  const mobile = width < 768;
+  const mobile = width <= 768;
   const header = await page.locator("header").boundingBox();
   const scene = page.locator("main[aria-busy=false]");
   const panel = page.locator(".frame:not([inert]) .paper");
@@ -65,13 +65,11 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       kind === "mid" ? 0 : 1,
     );
     await settleHeader();
-    if (!mobile) {
-      expect(
-        await page
-          .locator("header")
-          .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
-      ).toContain("linear-gradient");
-    }
+    expect(
+      await page
+        .locator("header")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
+    ).toContain("linear-gradient");
     const issues = await panel.evaluate((el) => {
       const errors: string[] = [];
       if (el.closest(".room") && el.querySelector(".eyebrow"))
@@ -123,8 +121,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         ...el.querySelectorAll(".scroll,.paper-content,.grid,.choice"),
       ]) {
         if (
-          node.scrollHeight >
-            node.clientHeight + (node.matches(".scroll") ? 0 : 1) ||
+          (!(innerWidth <= 768 && node.matches(".scroll")) &&
+            node.scrollHeight >
+              node.clientHeight + (node.matches(".scroll") ? 0 : 1)) ||
           node.scrollWidth > node.clientWidth + 1
         )
           errors.push(
@@ -141,7 +140,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         if (!r.width) continue;
         if (
           r.top < rect.top + 7.9 ||
-          r.bottom > innerHeight + 0.1 ||
+          (r.bottom > innerHeight + 0.1 &&
+            !(innerWidth <= 768 && node.closest(".scroll"))) ||
           r.right > innerWidth
         )
           errors.push(node.textContent!);
@@ -172,9 +172,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
             height: 900 * scale,
           };
       if (mobile) {
-        expect(world.y).toBeCloseTo(header!.height, 0);
+        expect(world.y).toBeGreaterThanOrEqual(39);
         expect(world.y + world.height).toBeCloseTo(r.y, 0);
-        await expect(page.locator(".tree .backdrop")).toBeHidden();
+        await expect(page.locator(".tree .backdrop")).toBeVisible();
         // The last strip of snow must cover every column, including both edges.
         // Hide the overhanging branch only while sampling the snow behind it.
         const snow = await sharp(
@@ -210,7 +210,36 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     }
     if (kind === "room" && mobile) {
       const art = (await page.locator(".room .world").boundingBox())!;
-      expect(art.y + art.height).toBeCloseTo(r.y, 0);
+      expect(art.y).toBe(0);
+      expect(art.height).toBeGreaterThanOrEqual(height * 0.45);
+      expect(art.width).toBe(width);
+    }
+    if (mobile) {
+      expect(r.x).toBeCloseTo(14);
+      expect(r.width).toBeCloseTo(width - 28);
+      expect(r.y + r.height).toBeCloseTo(height - 14, 0);
+      expect(r.height / height).toBeLessThanOrEqual(
+        kind === "mid"
+          ? 0.36
+          : kind === "wide"
+            ? 0.41
+            : kind === "night"
+              ? 0.44
+              : 0.52,
+      );
+      await expect(panel).toHaveCSS("border-radius", "36px");
+      await expect(panel.locator(".sheet-spruce")).toBeHidden();
+      const scroller = panel.locator(".scroll");
+      if (await scroller.count()) {
+        const actions = panel.locator(".actions");
+        const fixed = await actions.boundingBox();
+        await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+        const end = scroller.locator("a,button,strong").last();
+        await expect(end).toBeInViewport({ ratio: 0.99 });
+        expect(await actions.boundingBox()).toEqual(fixed);
+        expect(fixed!.y + fixed!.height).toBeLessThan(r.y + r.height);
+        await scroller.evaluate((el) => (el.scrollTop = 0));
+      }
     }
     if (!mobile) {
       expect(r.y).toBeGreaterThanOrEqual(header!.height + 16);
@@ -247,10 +276,31 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const world = (await page
         .locator(".frame:not([inert]) .world")
         .boundingBox())!;
-      expect(world.width / world.height).toBeCloseTo(1.6);
-      expect(
-        ((await panel.locator(".sheet-spruce").boundingBox())?.height ?? 0) > 0,
-      ).toBe(height > 700);
+      expect(world.width).toBeGreaterThan(width * 1.15);
+      expect(world.y / height).toBeGreaterThanOrEqual(0.1);
+      expect(world.y / height).toBeLessThanOrEqual(0.13);
+      expect(r.y - world.y - world.height).toBeLessThan(height * 0.05);
+      expect(world.y).toBeGreaterThanOrEqual(header!.height);
+      expect(world.y + world.height).toBeLessThanOrEqual(r.y + 1);
+      const targets = page.locator(
+        ".frame:not([inert]) .window-light :is(.preview,.hotspot)",
+      );
+      if (kind !== "night") {
+        for (const [i, pane] of windowsData.windows.entries()) {
+          const t = (await targets.nth(i).boundingBox())!;
+          const [x, y, w, h] = pane.midFrame;
+          expect(
+            Math.abs(
+              t.x + t.width / 2 - world.x - (world.width * (x + w / 2)) / 1440,
+            ),
+          ).toBeLessThan(6);
+          expect(
+            Math.abs(
+              t.y + t.height / 2 - world.y - (world.height * (y + h / 2)) / 900,
+            ),
+          ).toBeLessThan(6);
+        }
+      }
     }
     if (process.env.SHOTS && test.info().project.name.startsWith("chromium"))
       await page.screenshot({
@@ -294,7 +344,12 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         Math.min(height - (mobile || night ? 0 : 132), mid.height),
       ),
     };
-    return sharp(await page.screenshot({ style, clip }))
+    return sharp(
+      await page.screenshot({
+        style: style + ".snow { visibility:hidden }",
+        clip,
+      }),
+    )
       .removeAlpha()
       .raw()
       .toBuffer();
@@ -346,6 +401,14 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     if (room.id === "team") {
       const photo = panel.getByAltText(team.group.alt);
       await expect(photo).toBeVisible();
+      if (mobile) {
+        const scroll = panel.locator(".scroll");
+        expect(await scroll.evaluate((el) => el.scrollTop)).toBe(0);
+        expect((await photo.boundingBox())!.height).toBeGreaterThan(
+          height * 0.18,
+        );
+        await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      }
       await expect(photo).toBeInViewport({ ratio: 0.99 });
       await expect(photo).toHaveAttribute(
         "src",
@@ -356,9 +419,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
         .toBeGreaterThan(0);
       await expect(panel.locator(".people,figure")).toHaveCount(0);
       const signature = (await panel.locator("strong").boundingBox())!;
-      expect((await photo.boundingBox())!.y).toBeGreaterThan(
-        signature.y + signature.height,
-      );
+      const group = (await photo.boundingBox())!;
+      expect(group.y).toBeGreaterThan(signature.y + signature.height);
     }
     await panel.locator(".actions .pill").click();
   }
@@ -393,18 +455,27 @@ test("reduced motion, rail focus, video and return", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openScene(page);
+  await expect(page.locator(".snow")).toHaveJSProperty("width", 0);
+  if (viewport!.width <= 768) {
+    await expect(page.locator("header > .watch")).toBeHidden();
+    await expect(page.locator(".menu svg")).toBeVisible();
+    await expect(page.locator(".menu span")).toBeHidden();
+  }
   await expect(page.locator(".mid .world")).toBeHidden();
-  if (viewport!.width >= 1024)
-    await expect(page.locator(".house-sheet")).toHaveCSS("opacity", "0");
-  if (viewport!.width < 768) await page.locator(".menu").click();
+  await expect(page.locator(".house-sheet")).toHaveCSS("opacity", "0");
+  if (viewport!.width <= 768) await page.locator(".menu").click();
   await page.getByText(site.nav.house, { exact: true }).click();
   await expect(page.locator(".choice").first()).toBeFocused();
   await page.locator(".hotspot").nth(3).click();
   await expect(page.locator(".room:not([inert]) article")).toHaveCount(2);
-  await page.locator(".watch").click();
+  if (viewport!.width <= 768)
+    await page.getByRole("button", { name: "Меню" }).click();
+  await page.getByRole("button", { name: "Смотреть ролик" }).click();
   await expect(page.locator("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".watch")).toBeFocused();
+  await expect(
+    page.locator(viewport!.width <= 768 ? ".menu" : "header > .watch"),
+  ).toBeFocused();
   await page.locator(".actions button").first().click();
   await expect(page.locator(".hotspot").nth(3)).toHaveAttribute(
     "data-visited",
@@ -435,9 +506,9 @@ test("optical zoom and dissolve keep continuous exposure", async ({
     };
   });
   for (const [selector, ms] of [
-    [".choice", 800],
-    [".actions .pill", 500],
-    [".actions button", 700],
+    [".choice", 1000],
+    [".actions .pill", 680],
+    [".actions button", 950],
   ] as const) {
     await page.locator(selector).first().click();
     await page.waitForFunction(() =>
@@ -467,28 +538,42 @@ test("optical zoom and dissolve keep continuous exposure", async ({
   }
 });
 
-test("only one facade is visible at each scroll stop", async ({
-  page,
-  viewport,
-}) => {
-  test.skip(viewport!.width !== 1440);
-  await openScene(page);
-  const stage = page.locator("main");
-  let previous = 0;
-  for (const stop of [935, 990, 1000, 990, 935]) {
-    await stage.dispatchEvent("wheel", { deltaY: stop - previous });
-    previous = stop;
-    await expect
-      .poll(() =>
-        stage.evaluate((el) =>
-          Number(getComputedStyle(el).getPropertyValue("--progress")),
-        ),
-      )
-      .toBeCloseTo(stop / 1000, 6);
-    const mid = stop === 1000;
-    await expect(page.locator(".mid .world")).toBeVisible({ visible: mid });
-    await expect(page.locator(".wide .world")).toBeVisible({ visible: !mid });
-    await expect(page.locator(".mid")).toHaveCSS("mask-image", "none");
-    await expect(stage).toHaveAttribute("data-scene", mid ? "mid" : "wide");
-  }
+test.describe(() => {
+  // Allow precise wheel stops at portrait sizes as well as desktop.
+  test.use({ hasTouch: false });
+
+  test("only one facade is visible at each scroll stop", async ({
+    page,
+    viewport,
+  }) => {
+    test.skip(![1440, 390].includes(viewport!.width));
+    await openScene(page);
+    const stage = page.locator("main");
+    let previous = 0;
+    for (const stop of [550, 810, 935, 990, 1000, 990, 935, 0]) {
+      await stage.dispatchEvent("wheel", { deltaY: stop - previous });
+      previous = stop;
+      await expect
+        .poll(() =>
+          stage.evaluate((el) =>
+            Number(getComputedStyle(el).getPropertyValue("--progress")),
+          ),
+        )
+        .toBeCloseTo(stop / 1000, 6);
+      const mid = stop === 1000;
+      await expect(page.locator(".mid .world")).toBeVisible({ visible: mid });
+      await expect(page.locator(".wide .world")).toBeVisible({ visible: !mid });
+      const sheet = page.locator(".house-sheet");
+      await expect(sheet).toHaveCSS("opacity", mid ? "1" : "0");
+      await expect(sheet).toHaveCSS("visibility", mid ? "visible" : "hidden");
+      await expect(sheet).toHaveCSS("pointer-events", mid ? "auto" : "none");
+      await expect(page.locator(".mid")).toHaveCSS("opacity", mid ? "1" : "0");
+      await expect(page.locator(".mid")).toHaveCSS("mask-image", "none");
+      await expect(page.locator(".mid .world")).toHaveCSS(
+        "background-blend-mode",
+        "normal",
+      );
+      await expect(stage).toHaveAttribute("data-scene", mid ? "mid" : "wide");
+    }
+  });
 });

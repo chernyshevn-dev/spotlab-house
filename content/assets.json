@@ -11,9 +11,14 @@
     "night": "assets/r17/spruce-strip-night-390-r17.webp",
     "night2x": "assets/r17/spruce-strip-night-780-r17.webp"
   },
+  "portrait": {
+    "sky": "assets/r21/sky-dark.webp",
+    "nightSky": "assets/r21/sky-night.webp",
+    "street": "assets/r21/street.webp"
+  },
   "facade": {
-    "wide": "assets/r19/wide-day-r19.webp",
-    "mid": "assets/r19/dark-r19.webp",
+    "wide": "assets/r24/wide-day-r24.webp",
+    "mid": "assets/r23/dark-r23.webp",
     "width": 1440,
     "height": 900,
     "wideSize": {
@@ -37,7 +42,7 @@
     "kids": "assets/rooms/kids.webp",
     "special": "assets/rooms/special.webp",
     "animals": "assets/rooms/animals.webp",
-    "team": "assets/r21/room-team-r21.webp"
+    "team": "assets/r24/room-team-r24.webp"
   },
   "panels": {
     "verticalAspect": "928 / 1348",
@@ -65,7 +70,7 @@
   },
   "logo": "assets/ui/logo-light.webp",
   "windowLight": {
-    "dark": "assets/r19/dark-r19.webp",
+    "dark": "assets/r23/dark-r23.webp",
     "lit": {
       "elderly": "assets/v14/windows-light/lit-elderly.webp",
       "kids": "assets/v14/windows-light/lit-kids.webp",

@@ -12,6 +12,7 @@ export class Dolly {
   private draw(stage: HTMLElement, p: number) {
     if ((this.progress === 1) !== (p === 1))
       stage.toggleAttribute("data-at-mid", p === 1);
+    stage.toggleAttribute("data-moving", p > 0 && p < 1);
     this.progress = p;
     stage.style.setProperty("--progress", String(p));
   }
@@ -50,21 +51,15 @@ export class Dolly {
       this.draw(stage, this.target);
       return Promise.resolve();
     }
+    const portrait = matchMedia(
+      "(max-width: 768px) and (orientation: portrait)",
+    ).matches;
     let begin: number | undefined;
     return new Promise<void>((resolve) => {
       const tick = (now: number) => {
         begin ??= now;
-        const t = Math.min(1, (now - begin) / 900);
-        // Invert the x coordinate of cubic-bezier(.22,1,.36,1).
-        let lo = 0,
-          hi = 1;
-        for (let i = 0; i < 16; i++) {
-          const u = (lo + hi) / 2;
-          if (3 * u * (1 - u) * (0.22 * (1 - u) + 0.36 * u) + u ** 3 < t)
-            lo = u;
-          else hi = u;
-        }
-        const ease = t === 1 ? t : 1 - (1 - hi) ** 3;
+        const t = Math.min(1, (now - begin) / (portrait ? 1650 : 1150));
+        const ease = t * t * (3 - 2 * t);
         this.draw(stage, start + (this.target - start) * ease);
         if (t < 1) this.frame = requestAnimationFrame(tick);
         else {

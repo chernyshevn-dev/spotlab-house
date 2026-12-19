@@ -57,10 +57,10 @@ figure {
 h1,
 h2 {
   font:
-    600 37px/1.12 "Lora",
+    400 37px/1.12 "Lora",
     Georgia,
     serif;
-  color: #ffebc8;
+  color: #fff1df;
   text-wrap: balance;
   overflow-wrap: anywhere;
   margin-bottom: 10px;
@@ -251,13 +251,12 @@ body:has(.stage[aria-busy="true"]) nav {
   transform-origin: top left;
   transform: var(--camera);
 }
-/* Keep the sheet independent of the hard cut between the two facades. */
-[data-approach="true"]:not([data-at-mid]) .mid {
-  background: transparent;
-}
-[data-approach="true"]:not([data-at-mid]) .mid .world,
+/* Switch the entire facade at the crop endpoint, including its controls. */
+[data-approach="true"]:not([data-at-mid]) .mid,
 [data-approach="true"][data-at-mid] .wide {
   visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .intro {
   opacity: clamp(0, 1 - var(--progress) / 0.35, 1);
@@ -420,23 +419,24 @@ nav .paper-content {
 }
 .paper:not(nav),
 nav[data-open="true"] {
-  background: rgba(86, 74, 64, 0.9);
+  background: rgba(124, 107, 97, 0.96);
   color: #f7f1e5;
-  text-shadow:
-    0 0 1px #291b14,
-    0 0 2px rgba(42, 27, 21, 0.9),
-    0 1px 4px rgba(48, 30, 20, 0.5);
-  border: 1px solid rgba(255, 245, 232, 0.33);
-  border-radius: 30px;
+  text-shadow: 0 1px 5px rgba(45, 28, 20, 0.25);
+  border: 1px solid rgba(255, 246, 238, 0.38);
+  border-radius: 36px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 238, 0.22),
-    0 16px 44px -16px rgba(48, 28, 16, 0.26);
+    inset 0 1px 0 rgba(255, 248, 238, 0.16),
+    0 16px 44px -12px rgba(40, 28, 22, 0.32);
 }
 @supports (backdrop-filter: blur(1px)) {
   .paper:not(nav),
   nav[data-open="true"] {
-    background: rgba(192, 166, 149, 0.34);
-    backdrop-filter: blur(20px) saturate(1.12);
+    background: linear-gradient(
+      195deg,
+      rgba(158, 136, 121, 0.54),
+      rgba(133, 111, 96, 0.58)
+    );
+    backdrop-filter: blur(21px) saturate(0.72) brightness(0.77);
   }
 }
 .paper :is(.choice, .partners button, .secondary) {
@@ -446,13 +446,20 @@ nav[data-open="true"] {
   position: absolute;
   inset: -1px 1% auto auto;
   width: min(94%, 700px);
-  /* Align the wire at (90, 121) with the top edge of the 1400px artwork. */
-  transform-origin: top right;
-  transform: rotate(5.4deg);
   aspect-ratio: 1400/400;
   pointer-events: none;
-  background: var(--decor) center top/100% auto no-repeat;
   z-index: 1;
+  /* Clip at the frame before the spruce starts at x=860 of 1400. */
+  clip-path: polygon(0 0, 60% 0, 60% -20%, 100% -20%, 100% 100%, 0 100%);
+}
+.paper-decor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--decor) center top/100% auto no-repeat;
+  /* The wire starts at (115, 70). Let its tip cross the frame by 4px. */
+  transform-origin: top right;
+  transform: translateY(-5.5%) rotate(2.3deg);
 }
 .overlay,
 .panel,
@@ -502,8 +509,15 @@ nav[data-open="true"] {
   gap: 12px;
   min-height: 88px;
 }
-[data-approach="true"] .house-sheet {
-  opacity: clamp(0, (var(--progress) - 0.75) * 4, 1);
+.paper.house-sheet {
+  background: #665449;
+  backdrop-filter: none;
+}
+.mid[inert] .house-sheet,
+[data-approach="true"]:not([data-at-mid]) .house-sheet {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .picker {
@@ -719,10 +733,6 @@ article p {
   }
 }
 @media (max-width: 1023px), (max-aspect-ratio: 6/5) {
-  [data-approach="true"]:not([data-at-mid]) .mid {
-    visibility: hidden;
-  }
-  [data-approach="true"] .house-sheet,
   .intro {
     opacity: 1;
     translate: none;
@@ -743,14 +753,12 @@ article p {
     width: 100%;
   }
   .paper:not(nav) {
-    /* The mobile artwork ends above the sheet, leaving a dark canvas. */
-    background: rgba(255, 215, 198, 0.59);
-    border-radius: 30px 30px 0 0;
+    border-radius: 36px 36px 0 0;
   }
   .overlay .paper-content {
     padding: 28px 24px 0;
   }
-  .paper-decor {
+  .paper-decor::before {
     background-image: var(--mobile-decor);
   }
   .overlay :is(h1, h2) {
@@ -944,7 +952,10 @@ article p {
     top: var(--bar);
     --team-width: max(90vw, (100dvh - var(--bar)) * 1.6);
     background-size: var(--team-width) auto;
-    background-position-x: max(-5vw, (90vw - var(--team-width)) * 0.65) !important;
+    background-position-x: max(
+      -5vw,
+      (90vw - var(--team-width)) * 0.65
+    ) !important;
     mask-image: linear-gradient(to right, black 59%, transparent 67%);
     width: 100%;
     height: calc(100% - var(--bar));
@@ -1085,12 +1096,6 @@ article p {
   width: 23%;
   height: 1em;
 }
-.paper :is(h1, h2, h3) {
-  text-shadow:
-    0 0 1px rgba(48, 28, 18, 0.76),
-    0 1px 3px rgba(40, 23, 12, 0.72),
-    0 0 5px rgba(40, 23, 12, 0.38);
-}
 .split p {
   margin-block: 4px;
   line-height: 1.3;
@@ -1145,4 +1150,315 @@ article p {
     line-height: 1.16;
     margin-block: 2px;
   }
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .stage {
+    --foot: calc(14px + env(safe-area-inset-bottom));
+  }
+  .sheet-spruce,
+  .swipe {
+    display: none;
+  }
+  .frame .paper:not(nav) {
+    inset: auto 14px var(--foot);
+    width: auto;
+    border-radius: 36px;
+  }
+  .overlay .paper-content {
+    padding: 0 clamp(16px, 5vw, 36px) clamp(16px, 2.4dvh, 26px);
+    font-size: clamp(14px, 1.8dvh, 18px);
+    line-height: 1.4;
+  }
+  .overlay :is(h1, h2) {
+    font-size: clamp(26px, min(8vw, 3.8dvh), 38px);
+    margin-bottom: 10px;
+  }
+  .overlay .eyebrow {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .overlay small {
+    display: none;
+  }
+  .house-sheet {
+    min-height: 35.5dvh;
+    padding: 18px;
+    gap: 10px;
+    align-content: center;
+    font-size: clamp(14px, 3.7vw, 17px);
+  }
+  .grid {
+    gap: 4px 8px;
+    grid-auto-rows: 1fr;
+  }
+  .choice {
+    padding-left: 13px;
+    min-height: max(44px, 6.5dvh);
+    font-size: clamp(12px, 3.35vw, 17px);
+    letter-spacing: -0.02em;
+  }
+  .choice small {
+    font-size: 0.88em;
+    margin-top: 2px;
+  }
+
+  /* Both daytime views use the MID geometry. The wider source differs even
+     after cropping, particularly around the benches and lamp post. */
+  :is(.wide, .mid, .night) {
+    --art-h: min(110vw, max(49dvh, min(70vw, 51.4dvh)));
+    --horizon: calc(11.2dvh + var(--art-h));
+    --sky: var(--sky-day);
+    --ground: #9c9391;
+    --sky-height: calc(var(--horizon) - var(--art-h));
+  }
+  .night {
+    --sky: var(--sky-night);
+    --ground: #2d354b;
+  }
+  .stage .frame:is(.wide, .mid, .night) {
+    background: var(--ground);
+  }
+  .frame:is(.wide, .mid, .night) .backdrop {
+    display: block;
+    inset: 0 -9.5vw auto;
+    height: calc(var(--sky-height) + var(--art-h) * 0.13);
+    background: var(--sky) center/100% 100% !important;
+    pointer-events: none;
+  }
+  .frame:is(.wide, .mid, .night) .world {
+    width: 119vw;
+    height: var(--art-h);
+    top: calc(var(--horizon) - var(--art-h));
+    left: -9.5vw;
+    transform: none;
+    background-size: 100% 100%;
+    /* Soften only the two sky corners, keeping the roof outline sharp. */
+    mask:
+      linear-gradient(black 98%, transparent),
+      radial-gradient(ellipse 48% 14% at 50% 14%, black 78%, transparent),
+      linear-gradient(transparent, black 10%);
+    mask-composite: intersect, add;
+  }
+  .wide .world {
+    background-image: var(--facade) !important;
+  }
+  .wide .lighting {
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+  .wide .light {
+    transform: none !important;
+  }
+  .frame:is(.wide, .mid, .night)::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--horizon) - var(--art-h) * 0.02) -9.5vw 0;
+    background: var(--street) center top / 100% auto no-repeat;
+    mask-image: linear-gradient(black, black 2vw, transparent 56vw);
+  }
+  .intro {
+    opacity: clamp(0, 1.2 - var(--progress) * 2.4, 1);
+  }
+
+  .room {
+    display: block;
+    padding: 0;
+  }
+  :is(.room, .tree) .backdrop {
+    display: block;
+    filter: blur(16px) brightness(0.75);
+    transform: scale(1.12);
+  }
+  .room .world {
+    position: absolute;
+    inset: 0;
+    height: var(--portrait-height, 59dvh);
+    mask-image: linear-gradient(black 92%, transparent);
+  }
+  /* Keep the last control clear of fractional scroll rounding. */
+  .scroll .copy {
+    padding-bottom: 2px;
+  }
+  .room:has(article + article),
+  .room.split {
+    --portrait-height: 48dvh;
+  }
+  .room.split .world {
+    background-position-x: 13% !important;
+  }
+  .room .panel {
+    position: absolute;
+  }
+  .frame .panel .paper-content {
+    max-height: 51dvh;
+    padding-inline: clamp(14px, 4vw, 32px);
+    padding-bottom: 14px;
+    gap: 10px;
+    font-size: clamp(14px, 1.75dvh, 17px);
+    line-height: 1.35;
+  }
+  .panel h2 {
+    font-size: clamp(21px, 5.8vw, 30px);
+    margin-bottom: 8px;
+  }
+  .panel h3 {
+    font-size: 18px;
+  }
+  .actions button {
+    padding-inline: 8px;
+    font-size: clamp(12px, 3.55vw, 16px);
+  }
+  .panel .scroll[data-more] {
+    mask-image: linear-gradient(black calc(100% - 44px), transparent 99%);
+  }
+  .split .copy {
+    display: flex;
+    flex-direction: column;
+  }
+  .split .group-photo {
+    flex: none;
+    margin-block: 6px 0;
+    --photo-height: 21dvh;
+  }
+  .tree {
+    --zone-top: 40px;
+    --zone-bottom: calc(var(--sheet) + var(--foot));
+    --world-width: min(153vw, var(--zone-height) * 1.6);
+  }
+  .tree .world {
+    top: calc(100dvh - var(--zone-bottom) - var(--world-width) / 1.6);
+    mask-image: linear-gradient(transparent, black 7%);
+    mask-clip: no-clip;
+  }
+  .tree .backdrop {
+    background-position: left bottom;
+    filter: blur(6px);
+    background-size: 600% 230%;
+  }
+  .tree::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    height: calc(var(--zone-bottom) + 1px);
+    width: 100%;
+    background: linear-gradient(#e0dfe5, #96929a);
+    pointer-events: none;
+  }
+  .tree .panel {
+    z-index: 1;
+  }
+  .tree .actions .secondary {
+    width: 100%;
+  }
+  .thanks h1 {
+    font-size: clamp(24px, 3.2dvh, 36px);
+  }
+  .thanks h1::before {
+    width: 18%;
+  }
+  .tree .partners {
+    grid-template-columns: repeat(3, 1fr);
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 768px) and (orientation: portrait) and (max-height: 740px) {
+  .house-sheet {
+    padding: 12px 16px;
+    gap: 4px;
+  }
+  .room:not(.split) .panel .paper-content {
+    gap: 6px;
+    padding-bottom: 10px;
+  }
+  .room .panel article p {
+    line-height: 1.25;
+    margin-top: 4px;
+  }
+  .choice small {
+    font-size: 11px;
+  }
+  .overlay .eyebrow {
+    display: none;
+  }
+  .overlay .paper-content {
+    line-height: 1.27;
+  }
+  .thanks h1 {
+    font-size: 22px;
+    text-wrap: pretty;
+  }
+  .intro h1::before {
+    content: "";
+    float: right;
+    width: 19%;
+    height: 1em;
+  }
+  .intro h1 {
+    font-size: 24px;
+  }
+}
+
+.menu svg,
+nav .watch {
+  display: none;
+}
+@media (max-width: 768px) {
+  .masthead::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(rgba(32, 26, 21, 0.09), transparent);
+  }
+  .brand,
+  .menu svg {
+    filter: drop-shadow(0 1px 4px #30221799);
+  }
+  .menu svg {
+    display: block;
+  }
+  .menu span,
+  .masthead > .watch {
+    display: none;
+  }
+  nav .watch {
+    justify-content: flex-start;
+    display: flex;
+    width: 100%;
+    margin: 0;
+    background: none;
+    border: 0;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav[data-open="true"] {
+    animation: menu-in 380ms ease-out;
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+.snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 450ms ease;
+}
+.stage .frame:not([inert]) .paper {
+  z-index: 2;
+}
+.stage[data-moving] .snow,
+.stage[aria-busy="true"] .snow {
+  opacity: 0.18;
 }

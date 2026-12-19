@@ -23,6 +23,7 @@ export default defineConfig({
             [375, 667],
             [414, 896],
             [430, 932],
+            [768, 1024],
           ].map(([width, height]) => ({ width, height }))
         : []),
     ].map((viewport) => ({
@@ -30,7 +31,7 @@ export default defineConfig({
       use: {
         browserName,
         viewport,
-        hasTouch: viewport.width < 768,
+        hasTouch: viewport.width <= 768,
         launchOptions: {
           executablePath:
             browserName === "chromium" ? process.env.CHROMIUM_PATH : undefined,

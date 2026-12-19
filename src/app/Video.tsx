@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import video from "../../content/video.json";
 import { asset } from "../scene/manifest";
 
@@ -29,89 +29,63 @@ function embed(path: string) {
 const player = embed(video.src);
 const poster = video.poster ? mediaPath(video.poster) : undefined;
 
-export function Video({ onOpen }: { onOpen: () => void }) {
+export function Video({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    dialog.current!.showModal();
+  }, []);
   return (
-    <>
+    <dialog
+      ref={dialog}
+      aria-label={video.title}
+      onKeyDown={(event) => {
+        if (event.key === "Tab" && !video.src) event.preventDefault();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current!.close();
+      }}
+      onClose={onClose}
+    >
       <button
-        className="watch"
-        ref={trigger}
-        aria-haspopup="dialog"
-        onClick={() => {
-          onOpen();
-          setOpen(true);
-          dialog.current!.showModal();
-        }}
+        className="dismiss"
+        aria-label="Закрыть ролик"
+        onClick={() => dialog.current!.close()}
       >
         <svg
           aria-hidden="true"
           width="16"
           height="16"
           viewBox="0 0 16 16"
-          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
         >
-          <path d="M4 2v12l10-6z" />
+          <path d="M3 3l10 10M13 3 3 13" />
         </svg>
-        {video.button}
       </button>
-      <dialog
-        ref={dialog}
-        aria-label={video.title}
-        onKeyDown={(event) => {
-          if (event.key === "Tab" && !video.src) event.preventDefault();
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) dialog.current!.close();
-        }}
-        onClose={() => {
-          setOpen(false);
-          trigger.current?.focus();
-        }}
-      >
-        <button
-          className="dismiss"
-          aria-label="Закрыть ролик"
-          onClick={() => dialog.current!.close()}
+      {!video.src ? (
+        <div
+          className="soon"
+          style={
+            poster
+              ? {
+                  backgroundImage: `linear-gradient(#0006,#0006),url("${poster}")`,
+                }
+              : undefined
+          }
         >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            <path d="M3 3l10 10M13 3 3 13" />
-          </svg>
-        </button>
-        {open &&
-          (!video.src ? (
-            <div
-              className="soon"
-              style={
-                poster
-                  ? {
-                      backgroundImage: `linear-gradient(#0006,#0006),url("${poster}")`,
-                    }
-                  : undefined
-              }
-            >
-              {video.soon}
-            </div>
-          ) : player ? (
-            <iframe src={player} title={video.title} allowFullScreen />
-          ) : (
-            <video
-              controls
-              playsInline
-              src={mediaPath(video.src)}
-              poster={poster}
-            />
-          ))}
-      </dialog>
-    </>
+          {video.soon}
+        </div>
+      ) : player ? (
+        <iframe src={player} title={video.title} allowFullScreen />
+      ) : (
+        <video
+          controls
+          playsInline
+          src={mediaPath(video.src)}
+          poster={poster}
+        />
+      )}
+    </dialog>
   );
 }

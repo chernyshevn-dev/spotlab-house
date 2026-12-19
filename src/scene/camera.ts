@@ -93,7 +93,7 @@ export async function transition(
     frames: Keyframe[],
     duration: number,
     delay = 0,
-    easing = "cubic-bezier(.22,1,.36,1)",
+    easing = "cubic-bezier(.32,0,.24,1)",
   ) => {
     el.style.willChange = "transform, opacity";
     animations.push(
@@ -105,34 +105,25 @@ export async function transition(
   const fade = [{ opacity: 0 }, { opacity: 1 }];
   if (reduced) {
     play(incoming, fade, 200, 0, "ease-in-out");
+  } else if (from.kind === "night" || to.kind === "night") {
+    play(incoming, fade, 1800, 0, "ease-in-out");
+    const night = to.kind === "night" ? incoming : outgoing;
+    play(
+      night.querySelector<HTMLElement>(".paper")!,
+      to.kind === "night" ? fade : [...fade].reverse(),
+      920,
+      to.kind === "night" ? 880 : 0,
+    );
   } else if (forward || reverse) {
     const facade = reverse ? incoming : outgoing;
     const room = reverse ? outgoing : incoming;
     const world = facade.querySelector<HTMLElement>(".world")!;
     const frames = zoom(world, reverse ? from : to);
     if (reverse) {
-      play(world, frames.reverse(), 700);
+      play(world, frames.reverse(), 950);
     } else {
-      play(world, frames, 800, 0, "ease-in-out");
-      // Ease the bright facade into the area uncovered by the mobile sheet.
-      if (matchMedia("(max-width: 768px)").matches) {
-        play(
-          world,
-          [1, 0.78, 0.8, 1, 1].map((opacity) => ({ opacity })),
-          800,
-          0,
-          "linear",
-        );
-      }
+      play(world, frames, 1000, 0, "ease-in-out");
     }
-    const sheet = facade.querySelector<HTMLElement>(".house-sheet")!;
-    play(
-      sheet,
-      reverse ? fade : [...fade].reverse(),
-      500,
-      reverse ? 200 : 0,
-      "linear",
-    );
     if (reverse) {
       room.style.zIndex = "1";
       play(
@@ -141,7 +132,7 @@ export async function transition(
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(1.04)" },
         ],
-        320,
+        800,
         0,
         "ease-in-out",
       );
@@ -152,8 +143,8 @@ export async function transition(
           { opacity: 0, transform: "scale(1.06)" },
           { opacity: 1, transform: "scale(1)" },
         ],
-        360,
-        440,
+        500,
+        500,
         "linear",
       );
       play(
@@ -162,8 +153,8 @@ export async function transition(
           { opacity: 0, transform: "translateY(12px)" },
           { opacity: 1, transform: "translateY(0)" },
         ],
-        320,
-        800,
+        440,
+        850,
       );
     }
   } else {
@@ -173,7 +164,7 @@ export async function transition(
         { opacity: 0, transform: "translateX(16px)" },
         { opacity: 1, transform: "translateX(0)" },
       ],
-      500,
+      680,
     );
   }
   try {
