@@ -1,0 +1,94 @@
+{
+  "_note": "Хотспоты в процентах от кадра assets.facade.mid (1440×900). midFrame и closeFrame — контуры рам [x, y, ширина, высота] в пикселях MID и крупного плана (1440×900).",
+  "windows": [
+    {
+      "id": "elderly",
+      "label": "Пожилые люди",
+      "room": "elderly",
+      "midFrame": [376, 200, 149, 144],
+      "closeFrame": [348, 68, 694, 756],
+      "fundIds": [
+        "starikam"
+      ],
+      "bbox": {
+        "x": 26,
+        "y": 21.6,
+        "w": 10.8,
+        "h": 17
+      }
+    },
+    {
+      "id": "kids",
+      "label": "Дети",
+      "room": "kids",
+      "midFrame": [613, 198, 153, 146],
+      "closeFrame": [370, 66, 699, 758],
+      "fundIds": [
+        "mayak"
+      ],
+      "bbox": {
+        "x": 42.5,
+        "y": 21.6,
+        "w": 10.6,
+        "h": 17
+      }
+    },
+    {
+      "id": "special",
+      "label": "Дети с особенностями",
+      "room": "special",
+      "midFrame": [861, 197, 155, 147],
+      "closeFrame": [353, 63, 712, 761],
+      "fundIds": [
+        "nv"
+      ],
+      "bbox": {
+        "x": 59.2,
+        "y": 21.6,
+        "w": 11.8,
+        "h": 17
+      }
+    },
+    {
+      "id": "animals",
+      "label": "Животные",
+      "room": "animals",
+      "midFrame": [374, 356, 152, 182],
+      "closeFrame": [376, 20, 672, 823],
+      "fundIds": [
+        "iskra",
+        "pechatniki"
+      ],
+      "bbox": {
+        "x": 26.4,
+        "y": 40.5,
+        "w": 10.4,
+        "h": 18
+      }
+    },
+    {
+      "id": "team",
+      "label": "Команда",
+      "room": "team",
+      "midFrame": [858, 355, 161, 183],
+      "closeFrame": [385, 20, 702, 823],
+      "fundIds": [],
+      "bbox": {
+        "x": 60,
+        "y": 40.5,
+        "w": 10.6,
+        "h": 18
+      }
+    }
+  ],
+  "tree": {
+    "id": "tree",
+    "label": "Ёлка партнёров",
+    "bbox": {
+      "x": 79.5,
+      "y": 17,
+      "w": 20,
+      "h": 75
+    }
+  }
+}
