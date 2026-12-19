@@ -58,8 +58,11 @@ export class Dolly {
     return new Promise<void>((resolve) => {
       const tick = (now: number) => {
         begin ??= now;
-        const t = Math.min(1, (now - begin) / (portrait ? 1650 : 1150));
-        const ease = t * t * (3 - 2 * t);
+        const t = Math.min(1, (now - begin) / (portrait ? 1650 : 1500));
+        // Quintic smootherstep brings desktop velocity and acceleration to zero at both ends.
+        const ease = portrait
+          ? t * t * (3 - 2 * t)
+          : t * t * t * (10 + t * (6 * t - 15));
         this.draw(stage, start + (this.target - start) * ease);
         if (t < 1) this.frame = requestAnimationFrame(tick);
         else {

@@ -435,7 +435,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await check("night");
   await expect(page.locator(".night .world")).toHaveCSS(
     "background-image",
-    /night-r19\.webp/,
+    /night-r25\.webp/,
   );
   // Compare the rendered night with its bare artwork in the same browser.
   await unchanged(true);
@@ -576,4 +576,25 @@ test.describe(() => {
       await expect(stage).toHaveAttribute("data-scene", mid ? "mid" : "wide");
     }
   });
+});
+
+test("desktop wide crop coincides with the mid world at handoff", async ({
+  page,
+  viewport,
+}) => {
+  test.skip(viewport!.width <= 768);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openScene(page);
+  await page.locator(".wide .pill").first().click();
+  await expect(page.locator("main")).toHaveAttribute("data-at-mid", "");
+  const bounds = await page.evaluate(() => {
+    const rect = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().toJSON();
+    return { wide: rect(".wide .world"), mid: rect(".mid .world") };
+  });
+  const { wide, mid } = bounds;
+  expect(wide.x + wide.width * 0.24).toBeCloseTo(mid.x, 1);
+  expect(wide.y + wide.height * 0.2).toBeCloseTo(mid.y, 1);
+  expect(wide.width * 0.6).toBeCloseTo(mid.width, 1);
+  expect(wide.height * 0.6).toBeCloseTo(mid.height, 1);
 });

@@ -228,7 +228,11 @@ body:has(.stage[aria-busy="true"]) nav {
   left: min(0px, 100vw - 160dvh);
   top: min(0px, 50dvh - 31.25vw);
 }
-/* Interpolate from the wide focus to the inverse crop transform. */
+/* Both images fill the same world box. At progress 1 the focus offset
+   vanishes and each crop coordinate maps to (position - cropStart) / cropSize. */
+:is(.wide, .mid) .world {
+  background-size: 100% 100%;
+}
 [data-approach="true"] {
   touch-action: pinch-zoom;
   --start-x: calc(max(0px, 160dvh - 100vw) * (1 - var(--focus-x)));
@@ -1203,8 +1207,7 @@ article p {
     margin-top: 2px;
   }
 
-  /* Both daytime views use the MID geometry. The wider source differs even
-     after cropping, particularly around the benches and lamp post. */
+  /* Both portrait views use the MID image and geometry. */
   :is(.wide, .mid, .night) {
     --art-h: min(110vw, max(49dvh, min(70vw, 51.4dvh)));
     --horizon: calc(11.2dvh + var(--art-h));
@@ -1247,9 +1250,6 @@ article p {
     inset: 0;
     width: auto;
     height: auto;
-  }
-  .wide .light {
-    transform: none !important;
   }
   .frame:is(.wide, .mid, .night)::before {
     content: "";

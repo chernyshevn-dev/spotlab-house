@@ -303,32 +303,14 @@ const navigation: [string, Shot][] = [
   [site.nav.tree, { kind: "tree" }],
 ];
 const lights = assets.windowLight;
-// Glass edges in MID pixels. WIDE has slightly different mullion positions.
-const openings: Record<string, { path: string; wide: string }> = {
-  elderly: {
-    path: "M396 253 C396 186 508 186 508 253 V339 H396 Z",
-    wide: "translate(-1.236%, -0.22%) scale(1.04, 1)",
-  },
-  kids: {
-    path: "M634 251 C634 182 748 182 748 251 V339 H634 Z",
-    wide: "translate(0.14%, -0.11%)",
-  },
-  special: {
-    path: "M877 251 C877 182 995 182 995 251 V339 H877 Z",
-    wide: "translate(0.14%, -0.11%)",
-  },
-  animals: {
-    path: "M397 398 H507 V532 H397 Z",
-    wide: "translate(-1.875%, -0.55%) scale(1.06, 1)",
-  },
-  team: {
-    path: "M880 398 H996 V528 H880 Z",
-    wide: "translate(0.07%, -0.22%)",
-  },
-};
-const glass = Object.values(openings)
-  .map(({ path }) => path)
-  .join(" ");
+// Both views share the same glass edges in MID pixels.
+const glass = [
+  "M396 253 C396 186 508 186 508 253 V339 H396 Z",
+  "M634 251 C634 182 748 182 748 251 V339 H634 Z",
+  "M877 251 C877 182 995 182 995 251 V339 H877 Z",
+  "M397 398 H507 V532 H397 Z",
+  "M880 398 H996 V528 H880 Z",
+].join(" ");
 
 // The halo plate includes the old facade. Keep only the lit window pixels.
 const haloStyle = {
@@ -559,7 +541,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     return (
       <div className="lighting" aria-hidden={!interactive}>
         {panes.map((pane) => {
-          const opening = openings[pane.id];
           const lit = lights.lit[pane.id as keyof typeof lights.lit];
           return (
             <div
@@ -585,13 +566,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   onClick={() => go(mid)}
                 />
               )}
-              <div
-                className="light layer"
-                style={{
-                  ...image(lit),
-                  transform: wideView ? opening.wide : undefined,
-                }}
-              />
+              <div className="light layer" style={image(lit)} />
             </div>
           );
         })}
