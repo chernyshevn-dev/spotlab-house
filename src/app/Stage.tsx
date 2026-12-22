@@ -2,12 +2,13 @@
 import {
   type CSSProperties,
   type ReactNode,
-  type PointerEvent,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { Guestbook } from "./Guestbook";
+import { Arrow } from "./Arrow";
 import { Snow } from "./Snow";
 import video from "../../content/video.json";
 import { Video } from "./Video";
@@ -18,8 +19,6 @@ import assets from "../../content/assets.json";
 import site from "../../content/site.json";
 import team from "../../content/team.json";
 import windowsData from "../../content/windows.json";
-import partnersData from "../../content/partners.json";
-import treeData from "../../content/tree.json";
 import {
   asset,
   box,
@@ -40,13 +39,6 @@ import {
 } from "../scene/camera";
 
 const { midInWide, wideFocus } = assets.facade;
-const { treeBox } = assets.tree;
-const treeCamera = {
-  "--tree-width": treeBox.w / 100,
-  "--tree-height": treeBox.h / 100,
-  "--center-x": treeBox.x + treeBox.w / 2 + "%",
-  "--center-y": (treeBox.y + treeBox.h / 2) / 100,
-} as CSSProperties;
 
 function SheetSpruce({ variant }: { variant: "day" | "night" }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -121,27 +113,12 @@ function Panel({
   role?: string;
   "data-open"?: boolean;
 }) {
-  const content = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const panel = content.current!.parentElement!;
-    const tree = panel.closest<HTMLElement>(".tree");
-    if (!tree) return;
-    const update = () =>
-      tree.style.setProperty(
-        "--sheet",
-        panel.getBoundingClientRect().height + "px",
-      );
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(panel);
-    return () => observer.disconnect();
-  }, []);
   const Content = Tag === "p" ? "span" : "div";
   return (
     <Tag {...props} className={"paper " + className}>
       {spruce && <SheetSpruce variant={spruce} />}
       {(spruce || Tag === "aside") && <PanelDecor />}
-      <Content ref={content} className="paper-content">
+      <Content className="paper-content">
         {children}
       </Content>
     </Tag>
@@ -169,38 +146,11 @@ const mobileFocus: Record<string, number> = {
   animals: 0,
   team: 0,
 };
-const { partners } = partnersData;
-const ornaments = treeData.ornaments.map(({ x, y, d }, i) => {
-  const [dx, dy] = treeData.centerOffsetsPx[i];
-  return { x: x + (dx / 1440) * 100, y: y + (dy / 900) * 100, d };
-});
 
 function warm(path: string) {
   void preload(path).catch(() => {});
 }
 
-function Arrow({ direction }: { direction: "left" | "right" | "upRight" }) {
-  const paths = {
-    left: "M14 8H2m5-5L2 8l5 5",
-    right: "M2 8h12M9 3l5 5-5 5",
-    upRight: "M3 13 13 3M4 3h9v9",
-  };
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[direction]} />
-    </svg>
-  );
-}
 
 function FundLink({ fund }: { fund: Pane["funds"][number] }) {
   return (
@@ -347,7 +297,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   }
   const [menu, setMenu] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [active, setActive] = useState<number | null>(null);
   const [dolly] = useState(() => new Dolly());
   const [visited, setVisited] = useState(() => new Set<string>());
   const count = litCount(visited);
@@ -396,7 +345,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       let current = shot;
       for (const step of steps) {
         if (
-          current.kind === "wide" ||
+          (current.kind === "wide" && step.kind !== "tree") ||
           step.kind === "wide" ||
           current === step
         ) {
@@ -412,6 +361,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           setNext(null);
         });
         current = step;
+        // Direct entry skips the facade zoom. Return to the windows at its endpoint.
+        if (step.kind === "tree") await dolly.move(stage.current!, true, true);
       }
       if (current.kind === "night") setFinished(true);
       if (!finale && (to.kind === "room" || to.kind === "tree")) {
@@ -421,7 +372,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         setVisited(updated);
         if (litCount(updated) === charityRooms.length) warm(assets.final.image);
       }
-      setActive(null);
     } catch {
       setNext(null);
       setFailed(true);
@@ -439,12 +389,15 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       assets.facade.mid,
       lights.allLit,
       ...Object.values(lights.lit),
-      assets.tree.close,
       assets.final.image,
     ].forEach(warm);
     if (matchMedia("(max-width: 768px) and (orientation: portrait)").matches)
       warm(assets.portrait.nightSky);
-    return () => dolly.stop();
+    const timer = setTimeout(() => warm(source({ kind: "tree" })), 700);
+    return () => {
+      clearTimeout(timer);
+      dolly.stop();
+    };
   }, [dolly]);
   useEffect(() => {
     if (shot.kind === "mid") panes.forEach((p) => warm(p.inside));
@@ -489,20 +442,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
     };
   });
 
-  function highlight(index: number) {
-    return {
-      "data-lit": active === index,
-      onPointerEnter: (event: PointerEvent) => {
-        if (event.pointerType === "mouse") setActive(index);
-      },
-      onPointerLeave: (event: PointerEvent) => {
-        if (event.pointerType === "mouse") setActive(null);
-      },
-      onFocus: () => setActive(index),
-      onBlur: () => setActive(null),
-      onClick: () => setActive(index),
-    };
-  }
   function control(item: Pane | typeof tree, grid = false) {
     const pane = panes.find((p) => p.id === item.id);
     const load = () => {
@@ -620,18 +559,20 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   return (
     <>
       <header className="masthead">
-        {hasLogo ? (
-          <Image
-            className="brand"
-            src={asset(assets.logo)}
-            alt={site.brand}
-            width={291}
-            height={139}
-            priority
-          />
-        ) : (
-          <strong className="brand">{site.brand}</strong>
-        )}
+        <button className="home-logo" aria-label="Дом" disabled={busy} onClick={() => go(mid)}>
+          {hasLogo ? (
+            <Image
+              className="brand"
+              src={asset(assets.logo)}
+              alt={site.brand}
+              width={291}
+              height={139}
+              priority
+            />
+          ) : (
+            <strong className="brand">{site.brand}</strong>
+          )}
+        </button>
         {watchButton()}
         {playing && (
           <Video
@@ -728,11 +669,15 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
             const style = image(source(frame));
             const showThanks = frame.kind === "night";
             const split = frame.kind === "room" && frame.pane === teamRoom;
+            if (frame.kind === "tree") return (
+              <div key="tree" className="frame tree" inert={!show || busy}>
+                <Guestbook back={back} />
+              </div>
+            );
             return (
               <div
                 key={source(frame)}
                 className={"frame " + frame.kind + (split ? " split" : "")}
-                style={frame.kind === "tree" ? treeCamera : undefined}
                 data-side={
                   frame.kind === "room"
                     ? frame.pane.detail.panelSide
@@ -766,25 +711,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                       onClick={() => go(mid)}
                     />
                   )}
-                  {frame.kind === "tree" && (
-                    <div className="tree-box" style={box(treeBox)} />
-                  )}
-                  {frame.kind === "tree" &&
-                    ornaments
-                      .slice(0, partners.length)
-                      .map(({ x, y, d }, i) => (
-                        <button
-                          key={i}
-                          className="ball"
-                          aria-label={partners[i].name}
-                          style={{
-                            left: x + "%",
-                            top: y + "%",
-                            width: d + "%",
-                          }}
-                          {...highlight(i)}
-                        />
-                      ))}
                 </div>
                 {frame.kind === "wide" && (
                   <Panel className="overlay intro" spruce="day">
@@ -821,41 +747,20 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     </button>
                   </div>
                 )}
-                {(frame.kind === "room" || frame.kind === "tree") && (
+                {frame.kind === "room" && (
                   <Panel as="aside" className="panel">
                     <ScrollText>
-                      {frame.kind === "room" ? (
-                        <Room pane={frame.pane}>
-                          {frame.pane === teamRoom &&
-                            watchButton("Смотреть новогодний ролик")}
-                        </Room>
-                      ) : (
-                        <>
-                          <div className="eyebrow">{site.nav.tree}</div>
-                          <h2>{site.tree.slogan}</h2>
-                          <p>{site.tree.text[0]}</p>
-                          <h3>{site.tree.listTitle}</h3>
-                          <div className="partners">
-                            {partners.map((p, i) => (
-                              <button
-                                key={i}
-                                data-marker={i >= ornaments.length}
-                                {...highlight(i)}
-                              >
-                                {p.name}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
+                      <Room pane={frame.pane}>
+                        {frame.pane === teamRoom &&
+                          watchButton("Смотреть новогодний ролик")}
+                      </Room>
                     </ScrollText>
                     <div className="actions">
                       <button className="secondary" onClick={() => back()}>
                         <Arrow direction="left" />
                         {site.ui.back}
                       </button>
-                      {frame.kind === "room" &&
-                        (finished || !complete || frame.pane === teamRoom) &&
+                      {(finished || !complete || frame.pane === teamRoom) &&
                         !(frame.pane === teamRoom && visited.has(tree.id)) && (
                           <button
                             className="pill"

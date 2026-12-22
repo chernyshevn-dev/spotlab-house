@@ -43,7 +43,7 @@ a:hover {
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(button, a):active:not(.enter, .hotspot, .ball) {
+  :is(button, a):active:not(.enter, .hotspot) {
     scale: 0.98;
   }
 }
@@ -269,10 +269,6 @@ body:has(.stage[aria-busy="true"]) nav {
     translate: 0 calc(30px * var(--progress));
   }
 }
-.tree-box {
-  position: absolute;
-  pointer-events: none;
-}
 .enter {
   width: 100%;
   height: 100%;
@@ -297,7 +293,6 @@ body:has(.stage[aria-busy="true"]) nav {
   mask-size: 100% 100%;
 }
 .hotspot,
-.ball,
 .preview {
   position: absolute;
 }
@@ -380,14 +375,6 @@ dialog .soon {
     min-width: 44px;
     min-height: 44px;
   }
-  .ball::before {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    translate: -50% -50%;
-    width: 44px;
-    height: 44px;
-  }
 }
 .backdrop,
 .hotspot span,
@@ -404,16 +391,6 @@ nav .paper-content {
 .all-lit {
   clip-path: url(#window-glass);
   transform-origin: top left;
-}
-.ball {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  translate: -50% -50%;
-}
-.ball[data-lit="true"] {
-  box-shadow:
-    0 0 12px 4px #fff2a1,
-    0 0 36px 12px #ffad43ab;
 }
 .stage[data-loading="true"] button:focus,
 .stage[data-loading="true"] button:hover {
@@ -442,7 +419,7 @@ nav[data-open="true"] {
     backdrop-filter: blur(21px) saturate(0.72) brightness(0.77);
   }
 }
-.paper :is(.choice, .partners button, .secondary) {
+.paper :is(.choice, .secondary) {
   text-shadow: inherit;
 }
 .paper-decor {
@@ -661,21 +638,6 @@ article p {
   border-radius: 12px;
   margin-top: 12px;
 }
-
-.partners {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 8px;
-}
-.partners button {
-  text-align: left;
-  min-height: 44px;
-}
-.partners [data-lit="true"] {
-  color: #ffebc8;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 @media (max-height: 800px) {
   .panel .paper-content {
     padding: 16px 24px;
@@ -845,8 +807,7 @@ article p {
     --room-y: 80%;
     --team-y: 35%;
   }
-  .room .panel,
-  .tree .panel {
+  .room .panel {
     inset: auto 0 0;
     width: 100%;
     translate: none;
@@ -876,43 +837,6 @@ article p {
     --photo-height: calc(46dvh - 226px);
     margin-top: 8px;
   }
-
-  .tree {
-    --zone-width: 100vw;
-    --zone-bottom: calc(var(--sheet) + 8px);
-    --zone-top: calc(var(--bar) + 8px);
-    --zone-height: calc(100dvh - var(--zone-top) - var(--zone-bottom));
-
-    /* Keep the image, ornament coordinates and treeBox on the same scale. */
-    --world-width: min(
-      var(--zone-width) / var(--tree-width),
-      var(--zone-height) * 1.6 / var(--tree-height)
-    );
-    --world-top: calc(
-      var(--zone-top) + var(--zone-height) / 2 - var(--world-width) / 1.6 *
-        var(--center-y)
-    );
-  }
-  .tree .world {
-    width: var(--world-width);
-    left: 50%;
-    translate: calc(-1 * var(--center-x)) 0;
-    top: var(--world-top);
-    /* Blend the source's side seams into the full-bleed backdrop. */
-    mask-image:
-      linear-gradient(
-        to right,
-        transparent 13%,
-        black 22%,
-        black 96%,
-        transparent 100%
-      ),
-      linear-gradient(transparent, black 2%, black 98.5%, transparent);
-    mask-composite: intersect;
-  }
-  .partners button {
-    text-align: center;
-  }
 }
 @media (max-height: 700px) and (max-width: 768px) {
   .sheet-spruce {
@@ -923,20 +847,7 @@ article p {
     margin-bottom: 8px;
   }
 }
-.tree {
-  background: #56553e;
-}
 @media (min-width: 1024px) and (aspect-ratio>6/5) {
-  .tree .world {
-    width: max(100vw, 160dvh);
-    top: min(0px, 50dvh - 31.25vw);
-    /* Centre the cover crop until the right branches reach the edge. */
-    left: min(0px, 50vw - 80dvh, 100vw - 153.6dvh);
-  }
-  .tree .panel {
-    left: 2vw;
-    width: min(31vw, 560px);
-  }
   .night {
     /* The leftmost window starts at x=374 in the 1440px artwork. */
     --window-x: max(25.97vw, 41.55dvh);
@@ -983,9 +894,6 @@ article p {
     height: calc(100% - var(--bar));
     --team-y: 0%;
   }
-  .tree .partners button {
-    min-height: 40px;
-  }
   .split[data-side="right"] .panel {
     right: 2vw;
   }
@@ -999,54 +907,13 @@ article p {
     background-size: auto 100%;
     background-position-x: center !important;
   }
-  .tree .backdrop {
-    display: block;
-    background-size: 600% 100%;
-    background-position: left;
-  }
 }
 @media (max-width: 768px) {
   .split .world {
     --team-y: 14%;
     background-size: cover;
   }
-  .tree .backdrop {
-    display: none;
-  }
-  .tree {
-    --zone-top: var(--bar);
-    --zone-bottom: var(--sheet);
-    --world-width: calc(var(--zone-height) * 1.6);
-  }
-  .tree .world {
-    top: var(--zone-top);
-    mask-image: none;
-    background-size: 100% 100%;
-  }
   /* Continue the empty left wall and snow beyond the 8:5 artwork. */
-  .tree .world::before,
-  .tree .world::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    width: 50vw;
-    background-image: inherit;
-  }
-  .tree .world::before {
-    transform: scaleX(-1);
-    right: calc(100% - 1px);
-    background-size: 400% 100%;
-  }
-  .tree .world::after {
-    left: 96%;
-    background-size: max(var(--world-width), 150vw) 100%;
-    background-position: 12% center;
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      black calc(var(--world-width) * 0.04)
-    );
-  }
 }
 @media (max-width: 600px) and (max-height: 740px) {
   .panel .paper-content {
@@ -1061,10 +928,6 @@ article p {
   .panel article p {
     line-height: 1.32;
     margin-bottom: 4px;
-  }
-  .tree .panel :is(.eyebrow, p, h3),
-  .tree .partners {
-    margin-block: 0;
   }
 
   .split .scroll {
@@ -1099,12 +962,6 @@ article p {
     line-height: 1.25;
     padding-bottom: 12px;
   }
-  .tree .panel .paper-content {
-    padding-inline: 16px;
-  }
-  .tree .partners button {
-    min-height: 34px;
-  }
 }
 
 :is(.overlay, .panel).paper .paper-content {
@@ -1132,20 +989,6 @@ article p {
     margin-bottom: 6px;
   }
 }
-@media (max-width: 768px) {
-  .tree .panel .paper-content {
-    padding-top: 18%;
-    max-height: calc(100dvh - var(--bar) - 155px);
-    gap: 4px;
-    padding-bottom: 8px;
-  }
-  .tree .panel :is(.eyebrow, p, h2, h3) {
-    margin-block: 0 4px;
-  }
-  .tree p {
-    line-height: 1.25;
-  }
-}
 @media (max-width: 768px) and (max-height: 700px) {
   .overlay .paper-content,
   .panel .paper-content {
@@ -1154,16 +997,6 @@ article p {
   }
   .overlay .pill {
     margin-top: 10px;
-  }
-  .tree .panel .paper-content {
-    max-height: calc(100dvh - var(--bar) - 104px);
-  }
-  .tree .panel h2 {
-    padding-top: 12px;
-  }
-  .partners {
-    grid-template-columns: repeat(4, 1fr);
-    font-size: 13px;
   }
   article + article {
     margin-top: 8px;
@@ -1284,7 +1117,7 @@ article p {
     display: block;
     padding: 0;
   }
-  :is(.room, .tree) .backdrop {
+  .room .backdrop {
     display: block;
     filter: blur(16px) brightness(0.75);
     transform: scale(1.12);
@@ -1340,45 +1173,11 @@ article p {
     margin-block: 6px 0;
     --photo-height: 21dvh;
   }
-  .tree {
-    --zone-top: 40px;
-    --zone-bottom: calc(var(--sheet) + var(--foot));
-    --world-width: min(153vw, var(--zone-height) * 1.6);
-  }
-  .tree .world {
-    top: calc(100dvh - var(--zone-bottom) - var(--world-width) / 1.6);
-    mask-image: linear-gradient(transparent, black 7%);
-    mask-clip: no-clip;
-  }
-  .tree .backdrop {
-    background-position: left bottom;
-    filter: blur(6px);
-    background-size: 600% 230%;
-  }
-  .tree::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    height: calc(var(--zone-bottom) + 1px);
-    width: 100%;
-    background: linear-gradient(#e0dfe5, #96929a);
-    pointer-events: none;
-  }
-  .tree .panel {
-    z-index: 1;
-  }
-  .tree .actions .secondary {
-    width: 100%;
-  }
   .thanks h1 {
     font-size: clamp(24px, 3.2dvh, 36px);
   }
   .thanks h1::before {
     width: 18%;
-  }
-  .tree .partners {
-    grid-template-columns: repeat(3, 1fr);
-    font-size: 13px;
   }
 }
 

@@ -1,12 +1,9 @@
 import site from "../content/site.json" with { type: "json" };
 import { readFileSync, readdirSync } from "node:fs";
 
-// Only the MVP partner list may use numbered names. Other copy stays checked.
-const names = new Set(
-  JSON.parse(readFileSync("content/partners.json", "utf8")).partners.map(
-    (partner) => partner.name,
-  ),
-);
+import partnersData from "../content/partners.json" with { type: "json" };
+
+const dashNames = partnersData.partners.map(({ name }) => name).filter(name => name.includes("—"));
 const flags = new Map([
   ["placeholder", true],
   ["draft", true],
@@ -37,18 +34,14 @@ for (const file of readdirSync("out", {
   if (!file.isFile() || !/\.(html|txt|js|css|json|svg)$/.test(file.name))
     continue;
   const path = file.parentPath + "/" + file.name;
-  const matches = readFileSync(path, "utf8")
+  const copy = dashNames.reduce(
+    (text, name) => text.replaceAll(name, name.replaceAll("—", "–")),
+    readFileSync(path, "utf8"),
+  );
+  const matches = copy
     .replaceAll(site.final.hint, "")
     .replaceAll(site.final.invitation, "")
     .replaceAll(`${site.title} — ${site.brand}`, "")
     .match(/—|lorem|TODO|заглуш|\[сумма\]|Партнёр \d+|console\.log/gi);
-  const invalid = (matches ?? []).filter(
-    (match) =>
-      !(
-        file.name.startsWith("page-") &&
-        /^Партнёр \d+$/.test(match) &&
-        names.has(match)
-      ),
-  );
-  if (invalid.length) fail(path + ": " + [...new Set(invalid)].join(", "));
+  if (matches) fail(path + ": " + [...new Set(matches)].join(", "));
 }

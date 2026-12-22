@@ -1,8 +1,5 @@
 import assets from "../../content/assets.json";
-import windowsData from "../../content/windows.json";
-import { asset, type Pane } from "./manifest";
-
-const { tree } = windowsData;
+import { guestbook, asset, type Pane } from "./manifest";
 
 export type Shot =
   { kind: "wide" | "mid" | "tree" | "night" } | { kind: "room"; pane: Pane };
@@ -16,7 +13,8 @@ export function source(shot: Shot) {
     case "mid":
       return assets.facade.mid;
     case "tree":
-      return assets.tree.close;
+      return typeof window !== "undefined" && matchMedia("(width < 768px)").matches
+        ? guestbook.mobile : guestbook.desktop;
     case "night":
       return assets.final.image;
     case "room":
@@ -26,7 +24,12 @@ export function source(shot: Shot) {
 
 export function route(from: Shot, to: Shot): Shot[] {
   if (source(from) === source(to)) return [];
-  if (from.kind === "mid" || to.kind === "mid" || (detail(from) && detail(to)))
+  if (
+    to.kind === "tree" ||
+    from.kind === "mid" ||
+    to.kind === "mid" ||
+    (to.kind === "room" && (from.kind === "room" || from.kind === "tree"))
+  )
     return [to];
   return [mid, to];
 }
@@ -48,23 +51,10 @@ export function preload(path: string) {
   return ready;
 }
 
-function detail(frame: Shot) {
-  return frame.kind === "room" || frame.kind === "tree";
-}
-
-function zoom(world: HTMLElement, shot: Shot) {
+function zoom(world: HTMLElement, pane: Pane) {
   const rect = world.getBoundingClientRect();
   const { width, height } = assets.facade;
-  const b = tree.bbox;
-  const [x, y, w, h] =
-    shot.kind === "room"
-      ? shot.pane.midFrame
-      : [
-          (b.x * width) / 100,
-          (b.y * height) / 100,
-          (b.w * width) / 100,
-          (b.h * height) / 100,
-        ];
+  const [x, y, w, h] = pane.midFrame;
   const sx = rect.width / width,
     sy = rect.height / height;
   const cx = (x + w / 2) * sx,
@@ -100,11 +90,14 @@ export async function transition(
       el.animate(frames, { duration, delay, easing, fill: "both" }),
     );
   };
-  const reverse = to.kind === "mid" && detail(from);
-  const forward = from.kind === "mid" && detail(to);
+  const reverse = to.kind === "mid" && from.kind === "room" ? from.pane : null;
+  const forward = from.kind === "mid" && to.kind === "room" ? to.pane : null;
+  const pane = reverse ?? forward;
   const fade = [{ opacity: 0 }, { opacity: 1 }];
   if (reduced) {
     play(incoming, fade, 200, 0, "ease-in-out");
+  } else if (to.kind === "tree" || from.kind === "tree") {
+    play(incoming, fade, 320);
   } else if (from.kind === "night" || to.kind === "night") {
     play(incoming, fade, 1800, 0, "ease-in-out");
     const night = to.kind === "night" ? incoming : outgoing;
@@ -114,11 +107,11 @@ export async function transition(
       920,
       to.kind === "night" ? 880 : 0,
     );
-  } else if (forward || reverse) {
+  } else if (pane) {
     const facade = reverse ? incoming : outgoing;
     const room = reverse ? outgoing : incoming;
     const world = facade.querySelector<HTMLElement>(".world")!;
-    const frames = zoom(world, reverse ? from : to);
+    const frames = zoom(world, pane);
     if (reverse) {
       play(world, frames.reverse(), 950);
     } else {

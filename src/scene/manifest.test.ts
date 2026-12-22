@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { charityRooms, litCount, panes } from "./manifest";
+import { guestbook, charityRooms, litCount, panes } from "./manifest";
 import assets from "../../content/assets.json";
 import team from "../../content/team.json";
-import tree from "../../content/tree.json";
 import funds from "../../content/funds.json";
 it("links each window to artwork and the correct room", () => {
   expect(panes).toHaveLength(5);
@@ -19,7 +18,7 @@ it("ships the referenced artwork", () => {
   const paths = [
     assets.facade.wide,
     assets.facade.mid,
-    assets.tree.close,
+    ...Object.values(guestbook),
     assets.final.image,
     ...Object.values(assets.portrait),
     ...Object.values(assets.sheetSpruce).filter(Boolean),
@@ -36,7 +35,6 @@ it("ships the referenced artwork", () => {
   ];
   for (const path of paths)
     expect(existsSync("public/" + path), path).toBe(true);
-  expect(tree.ornaments).toHaveLength(11);
 });
 
 import { mid, wide, route, type Shot } from "./camera";
@@ -48,7 +46,7 @@ it("travels through the matching window in both directions", () => {
     expect(route(room, mid)).toEqual([mid]);
     expect(route(room, { kind: "night" })).toEqual([mid, { kind: "night" }]);
   }
-  expect(route(wide, { kind: "tree" })).toEqual([mid, { kind: "tree" }]);
+  expect(route(wide, { kind: "tree" })).toEqual([{ kind: "tree" }]);
 });
 
 it("counts only charity windows, independently of team and tree visits", () => {

@@ -1,15 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 import windowsData from "../content/windows.json" with { type: "json" };
-import treeData from "../content/tree.json" with { type: "json" };
 import team from "../content/team.json" with { type: "json" };
 import rooms from "../content/rooms.json" with { type: "json" };
 import assets from "../content/assets.json" with { type: "json" };
 import site from "../content/site.json" with { type: "json" };
 
 async function openScene(page: Page) {
-  // Stage starts this preload when it installs the keyboard and wheel handlers.
-  const ready = page.waitForResponse("**/" + assets.tree.close);
+  const suffix = page.viewportSize()!.width < 768 ? "-mobile" : "";
+  const ready = page.waitForResponse(`**/guestbook-bg-v1${suffix}.webp`);
   await page.goto("./");
   await ready;
 }
@@ -164,60 +163,6 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     });
     expect.soft(issues, kind + " " + index).toEqual([]);
     const r = (await panel.boundingBox())!;
-    if (kind === "tree") {
-      const tree = (await page.locator(".tree-box").boundingBox())!;
-      expect(tree.y).toBeGreaterThanOrEqual(mobile ? header!.height : 0);
-      expect(tree.x + tree.width).toBeLessThanOrEqual(width + 0.1);
-      expect(tree.y + tree.height).toBeLessThanOrEqual(
-        mobile ? r.y : height + 0.003 * height,
-      );
-      if (!mobile) expect(tree.x).toBeGreaterThanOrEqual(r.x + r.width);
-      const scale = Math.max(width / 1440, height / 900);
-      const world = mobile
-        ? (await page.locator(".tree .world").boundingBox())!
-        : {
-            x: (width - 1440 * scale) / 2,
-            y: (height - 900 * scale) / 2,
-            width: 1440 * scale,
-            height: 900 * scale,
-          };
-      if (mobile) {
-        expect(world.y).toBeGreaterThanOrEqual(39);
-        expect(world.y + world.height).toBeCloseTo(r.y, 0);
-        await expect(page.locator(".tree .backdrop")).toBeVisible();
-        // The last strip of snow must cover every column, including both edges.
-        // Hide the overhanging branch only while sampling the snow behind it.
-        const snow = await sharp(
-          await page.screenshot({
-            style: ".tree .paper-decor { visibility: hidden }",
-          }),
-        )
-          .extract({ left: 0, top: Math.floor(r.y) - 2, width, height: 1 })
-          .greyscale()
-          .raw()
-          .toBuffer();
-        expect(Math.min(...snow)).toBeGreaterThan(140);
-      }
-      const balls = page.locator(".ball");
-      await expect(balls).toHaveCount(treeData.ornaments.length);
-      for (const [i, ornament] of treeData.ornaments.entries()) {
-        const b = (await balls.nth(i).boundingBox())!;
-        expect(
-          Math.abs(
-            b.x + b.width / 2 - (world.x + (world.width * ornament.x) / 100),
-          ),
-        ).toBeLessThanOrEqual(4);
-        expect(
-          Math.abs(
-            b.y + b.height / 2 - (world.y + (world.height * ornament.y) / 100),
-          ),
-        ).toBeLessThanOrEqual(4);
-        expect(b.x).toBeGreaterThanOrEqual(mobile ? 0 : r.x + r.width);
-        expect(b.x + b.width).toBeLessThanOrEqual(width);
-        expect(b.y).toBeGreaterThanOrEqual(header!.height);
-        expect(b.y + b.height).toBeLessThanOrEqual(mobile ? r.y : height);
-      }
-    }
     if (kind === "room" && mobile) {
       const art = (await page.locator(".room .world").boundingBox())!;
       expect(art.y).toBe(0);
@@ -441,14 +386,8 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       expect(group.y).toBeGreaterThan(signature.y + signature.height);
       await checkVideo(page, ".split .watch", "Смотреть новогодний ролик");
       await panel.locator(".actions .pill").click();
-      await check("tree");
-      await expect(panel.locator(".partners button")).toHaveCount(18);
-      await panel.locator(".partners button").first().click();
-      await expect(page.locator(".ball").first()).toHaveAttribute(
-        "data-lit",
-        "true",
-      );
-      await panel.locator(".actions button").click();
+      await expect(scene).toHaveAttribute("data-scene", "tree");
+      await page.locator(".book-home").click();
       await expect(scene).toHaveAttribute("data-scene", "mid");
       await expect(page.locator(".progress")).toHaveText("Зажжено 0 из 4");
       await rail.first().click();
@@ -649,4 +588,84 @@ test("four charity visits alone unlock the night invitation", async ({
   await expect(page.locator(".progress")).toHaveText("Зажжено 4 из 4");
   await page.locator(".choice").last().click();
   await expect(page.locator(".split .watch")).toBeVisible();
+});
+
+test("guestbook fits the paper on every spread", async ({ page, viewport }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openScene(page);
+  if (viewport!.width <= 768) await page.locator(".menu").click();
+  await page.locator("nav").getByText(site.nav.tree).click();
+  await expect(page.locator("main[aria-busy=false]")).toHaveAttribute("data-scene", "tree");
+  const book = page.locator(".guestbook");
+  const mobile = viewport!.width < 768;
+  await expect.poll(() => book.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(book.locator("button,a").filter({hasText: /[←→↗]/})).toHaveCount(0);
+  const pager = book.locator(".book-pager span");
+  const next = book.getByText("Вперёд");
+  const input = book.locator("input");
+  async function checkPaper() {
+    const bounds = (await book.boundingBox())!;
+    const rects = mobile ? [[11.03,13.51,70.64,69.19]] :
+      [[16.25,15,31.25,76.44],[52.5,15,31.25,76.44]];
+    const pages = book.locator(".book-page");
+    await expect(pages).toHaveCount(rects.length);
+    for (const [i, [x,y,w,h]] of rects.entries()) {
+      const box = (await pages.nth(i).boundingBox())!;
+      expect(box.x).toBeCloseTo(bounds.x + bounds.width*x/100, 0);
+      expect(box.y).toBeCloseTo(bounds.y + bounds.height*y/100, 0);
+      expect(box.y).toBeGreaterThan((await page.locator("header").boundingBox())!.height);
+      expect(box.width).toBeCloseTo(bounds.width*w/100, 0);
+      expect(box.height).toBeCloseTo(bounds.height*h/100, 0);
+    }
+  }
+  async function traverse() {
+    await expect(pager).toHaveText(/^Стр\. 1 из /);
+    const total = Number((await pager.innerText()).split(" ").at(-1));
+    expect(total).toBeGreaterThan(0);
+    for (let i = 1; i <= total; i++) {
+      await expect(pager).toHaveText(`Стр. ${i} из ${total}`);
+      expect(await book.locator(".book-page").evaluateAll(nodes =>
+        nodes.every(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth)
+      )).toBe(true);
+      if (i < total) await next.click();
+    }
+    await expect(next).toBeDisabled();
+  }
+  for (const height of viewport!.width === 1280 ? [720,800] : [viewport!.height]) {
+    await page.setViewportSize({width: viewport!.width, height});
+    await checkPaper();
+    for (const tab of ["Все (225)", "Бренды (141)", "Агентства (84)"]) {
+      await book.getByText(tab, {exact:true}).click();
+      await traverse();
+    }
+    await book.getByText("Все (225)").click();
+    await input.fill("а");
+    await traverse();
+    await input.fill("ВкУсНо —");
+    await expect(book.locator("mark")).toHaveText("Вкусно — и точка");
+    await input.fill("xyz987654");
+    await expect(book.getByText("Такого имени в книге нет")).toBeVisible();
+    await book.getByLabel("Очистить поиск").click();
+    await expect(input).toHaveValue("");
+  }
+  await page.keyboard.press("ArrowRight");
+  await expect(pager).toHaveText(/^Стр\. 2 из /);
+  await book.getByText("Назад").click();
+  if (mobile) {
+    const results = book.locator(".book-results");
+    await results.dispatchEvent("touchstart", {
+      touches: [{identifier: 1, clientX: 240, clientY: 300}],
+    });
+    await results.dispatchEvent("touchend", {
+      changedTouches: [{identifier: 1, clientX: 100, clientY: 350}],
+    });
+    await expect(pager).toHaveText(/^Стр\. 2 из /);
+  }
+  const letter = book.locator(".book-letters").getByText("Я", { exact: true });
+  await letter.click();
+  await expect(letter).toHaveAttribute("aria-pressed", "true");
+  await expect(book.locator("h3").filter({hasText: /^Я$/})).toBeVisible();
+  await page.getByRole("button", {name: "Дом", exact:true}).click();
+  await expect(page.locator(".mid .choice").first()).toBeVisible();
 });

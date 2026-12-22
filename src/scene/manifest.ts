@@ -32,3 +32,8 @@ export const charityRooms = panes.filter((pane) => pane.funds.length > 0);
 export function litCount(visited: ReadonlySet<string>) {
   return charityRooms.filter(({ id }) => visited.has(id)).length;
 }
+
+export const guestbook = {
+  desktop: "assets/rooms/guestbook-bg-v1.webp",
+  mobile: "assets/rooms/guestbook-bg-v1-mobile.webp",
+};

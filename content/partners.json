@@ -1,76 +1,1128 @@
 {
-  "_note": "ПРИМЕР ДАННЫХ: финального списка нет, имена «Партнёр N» заменить реальными. url пока null, ссылки поддерживаются позже.",
   "partners": [
     {
-      "name": "Партнёр 1",
+      "category": "brand",
+      "name": "585 Золотой",
       "url": null
     },
     {
-      "name": "Партнёр 2",
+      "category": "brand",
+      "name": "100балльный репетитор",
       "url": null
     },
     {
-      "name": "Партнёр 3",
+      "category": "brand",
+      "name": "Авито",
       "url": null
     },
     {
-      "name": "Партнёр 4",
+      "category": "brand",
+      "name": "Авито Авто",
       "url": null
     },
     {
-      "name": "Партнёр 5",
+      "category": "brand",
+      "name": "Академия ТОП",
       "url": null
     },
     {
-      "name": "Партнёр 6",
+      "category": "brand",
+      "name": "Актион",
       "url": null
     },
     {
-      "name": "Партнёр 7",
+      "category": "brand",
+      "name": "Альфа-Банк",
       "url": null
     },
     {
-      "name": "Партнёр 8",
+      "category": "brand",
+      "name": "Амедиатека",
       "url": null
     },
     {
-      "name": "Партнёр 9",
+      "category": "brand",
+      "name": "АнвиМакс",
       "url": null
     },
     {
-      "name": "Партнёр 10",
+      "category": "brand",
+      "name": "АнтиГриппин",
       "url": null
     },
     {
-      "name": "Партнёр 11",
+      "category": "brand",
+      "name": "Белая Дача",
       "url": null
     },
     {
-      "name": "Партнёр 12",
+      "category": "brand",
+      "name": "ВкусВилл",
       "url": null
     },
     {
-      "name": "Партнёр 13",
+      "category": "brand",
+      "name": "Вкусно — и точка",
       "url": null
     },
     {
-      "name": "Партнёр 14",
+      "category": "brand",
+      "name": "ВТБ",
       "url": null
     },
     {
-      "name": "Партнёр 15",
+      "category": "brand",
+      "name": "ВЭБ.РФ",
       "url": null
     },
     {
-      "name": "Партнёр 16",
+      "category": "brand",
+      "name": "Вязанка",
       "url": null
     },
     {
-      "name": "Партнёр 17",
+      "category": "brand",
+      "name": "Гельтек",
       "url": null
     },
     {
-      "name": "Партнёр 18",
+      "category": "brand",
+      "name": "Геркулес",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Дальпромрыба",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Дикси",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Золотое Яблоко",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Золотой стандарт",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Империя вкуса",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Индилайт",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Киностудия им. Горького",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Комсомольская правда",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Лента",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Литрес",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Логика молока",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "М.Косметик",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Магнат",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Магнит",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Мажитель",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Матиас",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Мореон",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Моя Стихия",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "МТС",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "НСПК",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "От Мартина",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Отелло",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Петелинка",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Простоквашино",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Профразвитие",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "ПСБ",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Пятёрочка",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Пятница!",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "РБК",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "РИВ ГОШ",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "РКС Девелопмент",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Росгосстрах",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Самокат",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Санта Бремор",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Сбер",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "СберМобайл",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Совкомбанк",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Сравни",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "СТОКМАНН",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Т-Банк",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Т1",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Тайга",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "ТНТ",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Точка Банк",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Трипстер",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Фонд «Наше будущее»",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Холин Стронг",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Циан",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Чижик",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "ЭкоНива",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Юбилейное",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Яндекс",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Alcon",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Almette",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Askona",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "AstraZeneca",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Aussie",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Avène",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Bioderma",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Borjomi",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Braun",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Catrice",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Coffesso",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Columbus",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "DDX Fitness",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Directum",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Divan.ru",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "EGE HUB",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "EGOISTE",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "EmandHof",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "EVABOND",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "EXPONENTA",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "French Bakery",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Fresh Bar",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Grünländer",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Happy Job",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Head & Shoulders",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Hoff",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Hollandia",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "HONOR",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Hot&fresh",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "HUAWEI",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Infinix",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "iQOO",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "IRB Family",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Kuchenland Home",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "LAVR",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Level Group",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Magssory",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "MakBush",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Marc O’Polo",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Mareven",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Monarch",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "MONOCHROME",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Name Skin Care",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Old Spice",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "ONKRON",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Oral-B",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Ozon Travel",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Polaris",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Président",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "PROTEIN MAX",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Redmi",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "ROSTIC'S",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "RUTUBE",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "S7 Airlines",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "SuperJob",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "T2",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Tefal",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "TRIOL",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "TROUVER",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Unitiki",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "vivo",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "VK",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "VOICE",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Wibes",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Wildberries",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "WORX",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "X5",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "X-MOTORS",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "DOM Лента (бывш. OBI)",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "DOSTAЕВСКИЙ",
+      "url": null
+    },
+    {
+      "category": "brand",
+      "name": "Облако Mail",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Продакшн KINEMÓTOR",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Juicy Shot production",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Termotransfer.pro",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "STUDIO42",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Affect",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "ASAP Digital",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Big Jack",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Blacklight",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "BLIZHE",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Blogommunity",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "BlogoSphere",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Buzzfactory",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Canvas Digital",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Continent Express",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Data Stories",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "DELAMÍ",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Didenok Team",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Digital Church",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "EASYAGENCY",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "emg",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "E-Promo",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "feedstars",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Getblogger",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Go Influence",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "GREATIVE",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "hello blogger",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Hype Agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "IMA",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Influencio",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "KATKHA GROUP",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Krasavin Media Group",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Long Tale Production",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Lunar HARE",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "MAKE event agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Media Instinct",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "MGCom",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "MILONASK",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "MOSAIC",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Nativity",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Nativno Lab.",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Okkam Creative",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "ÖMANKÖ Agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Out Digital",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Panda Digital",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Perfluence",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "PR Partner",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "PW agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "QQ agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Rabbit+Carrot",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Redline PR",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "RESONANCE",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "SALES IN THE CITY",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "SETTERS",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "SocialJet",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Sociality",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Telespot",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "TigerTiger",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "TouchPoint",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Traffic by Okkam",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "TrendFox",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "TWIGA",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Vinci Agency",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "WildJam",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "WITHOUT AGENCY",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "WOW Media",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "YELLOW YETI",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "БЛЭК",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "ВИНОУ",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Гастроном-Медиа",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Директория",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "ЕРА",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Инсайт Люди",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "КЕША",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "КРОС",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Люди говорят",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "МЫ (группа PPL)",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "НЕГУС ЭКСПО Интернэшнл",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "ООО Какие люди",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Пиараплан",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "РОССТ",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "СберМаркетинг",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "СКОТЧ",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "СЛОЙКА",
+      "url": null
+    },
+    {
+      "category": "agency",
+      "name": "Те самые",
       "url": null
     }
   ]
