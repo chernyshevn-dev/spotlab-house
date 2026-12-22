@@ -14,6 +14,16 @@ async function openScene(page: Page) {
   await ready;
 }
 
+async function checkVideo(page: Page, selector: string, label: string) {
+  const button = page.locator(selector);
+  await expect(button).toHaveAccessibleName(label);
+  await expect(button).toHaveCSS("background-color", "rgb(138, 34, 50)");
+  await button.click();
+  await expect(page.locator("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+}
+
 test("one fixed scene on Pages", async ({ page, viewport }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -321,11 +331,18 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       );
     }
   }
-  await page.locator(".intro button").click();
+  await page.locator(".intro .pill").click();
   await check("mid");
   const rail = page.locator(".choice");
-  await expect(rail).toHaveCount(6);
-  await expect(rail.last().locator("span")).toHaveText("Ёлка партнёров");
+  await expect(rail.locator("span")).toHaveText([
+    "Пожилые люди",
+    "Дети и молодые взрослые",
+    "Дети с ОВЗ",
+    "Животные",
+    "Команда",
+  ]);
+  await expect(page.locator(".house-sheet")).not.toContainText(/партнёр/i);
+  await expect(page.locator(".progress")).toHaveText("Зажжено 0 из 4");
   const mid = (await page.locator(".mid .world").boundingBox())!;
   const x = Math.ceil(mid.x + (mid.width * 1060) / 1440);
   const treePixels = async (night = false, style = "") => {
@@ -385,8 +402,9 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       await unchanged();
     }
   }
-  await rail.first().click();
-  for (const [i, room] of rooms.rooms.entries()) {
+  await page.locator('.hotspot[aria-label="Команда"]').click();
+  for (const i of [4, 0, 1, 2, 3]) {
+    const room = rooms.rooms[i];
     await check("room");
     await expect(panel.locator("h2")).toHaveText(room.slogan);
     await expect(page.locator(".room .world")).toHaveCSS(
@@ -421,17 +439,25 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
       const signature = (await panel.locator("strong").boundingBox())!;
       const group = (await photo.boundingBox())!;
       expect(group.y).toBeGreaterThan(signature.y + signature.height);
+      await checkVideo(page, ".split .watch", "Смотреть новогодний ролик");
+      await panel.locator(".actions .pill").click();
+      await check("tree");
+      await expect(panel.locator(".partners button")).toHaveCount(18);
+      await panel.locator(".partners button").first().click();
+      await expect(page.locator(".ball").first()).toHaveAttribute(
+        "data-lit",
+        "true",
+      );
+      await panel.locator(".actions button").click();
+      await expect(scene).toHaveAttribute("data-scene", "mid");
+      await expect(page.locator(".progress")).toHaveText("Зажжено 0 из 4");
+      await rail.first().click();
+    } else if (i === 3) {
+      await panel.locator(".actions .secondary").click();
+    } else {
+      await panel.locator(".actions .pill").click();
     }
-    await panel.locator(".actions .pill").click();
   }
-  await check("tree");
-  await expect(panel.locator(".partners button")).toHaveCount(18);
-  await panel.locator(".partners button").first().click();
-  await expect(page.locator(".ball").first()).toHaveAttribute(
-    "data-lit",
-    "true",
-  );
-  await panel.locator(".actions button").click();
   await check("night");
   await expect(page.locator(".night .world")).toHaveCSS(
     "background-image",
@@ -439,10 +465,14 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   );
   // Compare the rendered night with its bare artwork in the same browser.
   await unchanged(true);
-  await panel.locator("button").click();
+  await expect(panel.locator(".invitation")).toContainText(site.final.invitation);
+  await checkVideo(page, ".final-actions .watch", "Смотреть ролик");
+  await panel.getByRole("button", { name: "Закрыть приглашение" }).click();
+  await expect(panel.locator(".invitation")).toHaveCount(0);
+  await panel.locator(".pill").click();
   await expect(scene).toHaveAttribute("data-scene", "mid");
   await expect(page.locator(".mid .all-lit")).toBeAttached();
-  await expect(page.locator(".progress")).toHaveText("Зажжено 6 из 6");
+  await expect(page.locator(".progress")).toHaveText("Зажжено 4 из 4");
   await settleHeader();
   await page.mouse.move(0, 0);
   await unchanged();
@@ -457,10 +487,14 @@ test("reduced motion, rail focus, video and return", async ({
   await openScene(page);
   await expect(page.locator(".snow")).toHaveJSProperty("width", 0);
   if (viewport!.width <= 768) {
-    await expect(page.locator("header > .watch")).toBeHidden();
+    const watch = (await page.locator("header > .watch").boundingBox())!;
+    expect(watch.x + watch.width).toBeLessThanOrEqual(
+      (await page.locator(".menu").boundingBox())!.x,
+    );
     await expect(page.locator(".menu svg")).toBeVisible();
     await expect(page.locator(".menu span")).toBeHidden();
   }
+  await checkVideo(page, ".intro .watch", "Смотреть ролик");
   await expect(page.locator(".mid .world")).toBeHidden();
   await expect(page.locator(".house-sheet")).toHaveCSS("opacity", "0");
   if (viewport!.width <= 768) await page.locator(".menu").click();
@@ -468,19 +502,17 @@ test("reduced motion, rail focus, video and return", async ({
   await expect(page.locator(".choice").first()).toBeFocused();
   await page.locator(".hotspot").nth(3).click();
   await expect(page.locator(".room:not([inert]) article")).toHaveCount(2);
-  if (viewport!.width <= 768)
-    await page.getByRole("button", { name: "Меню" }).click();
-  await page.getByRole("button", { name: "Смотреть ролик" }).click();
-  await expect(page.locator("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(
-    page.locator(viewport!.width <= 768 ? ".menu" : "header > .watch"),
-  ).toBeFocused();
+  await checkVideo(
+    page,
+    "header > .watch",
+    viewport!.width <= 768 ? "Ролик" : "Смотреть ролик",
+  );
   await page.locator(".actions button").first().click();
   await expect(page.locator(".hotspot").nth(3)).toHaveAttribute(
     "data-visited",
     "true",
   );
+  await expect(page.locator(".progress")).toHaveText("Зажжено 1 из 4");
   await page.keyboard.press("Escape");
   await expect(page.locator(".enter")).toBeAttached();
 });
@@ -494,7 +526,7 @@ test("optical zoom and dissolve keep continuous exposure", async ({
     browserName !== "chromium" || ![1280, 390].includes(viewport!.width),
   );
   await openScene(page);
-  await page.locator(".intro button").click();
+  await page.locator(".intro .pill").click();
   await page.locator(".choice").first().waitFor();
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
   await page.evaluate(() => {
@@ -597,4 +629,24 @@ test("desktop wide crop coincides with the mid world at handoff", async ({
   expect(wide.y + wide.height * 0.2).toBeCloseTo(mid.y, 1);
   expect(wide.width * 0.6).toBeCloseTo(mid.width, 1);
   expect(wide.height * 0.6).toBeCloseTo(mid.height, 1);
+});
+
+test("four charity visits alone unlock the night invitation", async ({
+  page,
+  viewport,
+}) => {
+  test.skip(![1440, 390].includes(viewport!.width));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openScene(page);
+  await page.locator(".intro .pill").click();
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator(".progress")).toHaveText(`Зажжено ${i} из 4`);
+    await page.locator(".choice").nth(i).click();
+    await page.locator(".actions .secondary").click();
+  }
+  await expect(page.locator(".night .invitation")).toBeVisible();
+  await page.locator(".thanks .pill").click();
+  await expect(page.locator(".progress")).toHaveText("Зажжено 4 из 4");
+  await page.locator(".choice").last().click();
+  await expect(page.locator(".split .watch")).toBeVisible();
 });

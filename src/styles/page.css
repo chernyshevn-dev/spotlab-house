@@ -109,7 +109,6 @@ nav button,
   border: 1px solid rgba(255, 248, 236, 0.16);
 }
 .pill:hover,
-.watch:hover,
 .dismiss:hover {
   background: #414a34;
   color: #f7f1e5;
@@ -328,7 +327,7 @@ body:has(.stage[aria-busy="true"]) nav {
   }
 }
 
-.watch {
+.masthead > .watch {
   order: 1;
   margin-left: auto;
 }
@@ -529,7 +528,7 @@ nav[data-open="true"] {
 }
 .grid {
   display: grid;
-  grid-template-columns: 1.1fr 0.95fr 1.65fr 1.22fr 1fr 1.28fr;
+  grid-template-columns: 1fr 1.5fr 1.36fr 1.2fr 1fr;
   gap: 8px;
 }
 .choice {
@@ -539,6 +538,15 @@ nav[data-open="true"] {
   min-height: 48px;
   line-height: 1.25;
   border-radius: 8px;
+}
+.choice:last-child {
+  margin-left: 12px;
+}
+.choice:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 8% auto 8% -12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
 }
 .choice:is(:hover, :focus-visible) {
   color: #f3e6cc;
@@ -685,9 +693,6 @@ article p {
     max-width: 80px;
     text-align: center;
   }
-  .grid {
-    grid-template-columns: 1.15fr 0.85fr 1.35fr 1.2fr 1fr 1fr;
-  }
 }
 @media (max-aspect-ratio: 6/5), (max-width: 768px) {
   body {
@@ -722,9 +727,8 @@ article p {
   nav button {
     justify-content: flex-start;
   }
-  .watch {
+  .masthead > .watch {
     order: 0;
-    margin: 0;
     font-size: 14px;
     padding: 0 12px;
   }
@@ -795,6 +799,20 @@ article p {
   .choice {
     display: flex;
     flex-direction: column;
+  }
+  .choice:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-left: 0;
+    padding-inline: calc(24px + 13px) 24px;
+  }
+  .choice:last-child::before {
+    left: 24px;
+  }
+  .choice:last-child::after {
+    inset: -3px 0 auto;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
   }
   .choice::before {
     top: calc(0.5lh - 3.5px);
@@ -1402,7 +1420,7 @@ article p {
 }
 
 .menu svg,
-nav .watch {
+.compact {
   display: none;
 }
 @media (max-width: 768px) {
@@ -1422,18 +1440,11 @@ nav .watch {
     display: block;
   }
   .menu span,
-  .masthead > .watch {
+  .masthead .watch span:not(.compact) {
     display: none;
   }
-  nav .watch {
-    justify-content: flex-start;
-    display: flex;
-    width: 100%;
-    margin: 0;
-    background: none;
-    border: 0;
-    padding: 0 16px;
-    font-size: 15px;
+  .masthead .compact {
+    display: inline;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1461,4 +1472,101 @@ nav .watch {
 .stage[data-moving] .snow,
 .stage[aria-busy="true"] .snow {
   opacity: 0.18;
+}
+
+.watch {
+  background: #8a2232;
+  color: white;
+  font-weight: 600;
+  border: 1px solid rgba(232, 193, 112, 0.45);
+  box-shadow: 0 3px 16px #f4ad5133;
+}
+@media (hover: hover) {
+  .watch:hover {
+    background: #9c293b;
+    color: #f7f1e5;
+  }
+}
+.hero-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.hero-actions :is(.pill, .watch) {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding-inline: 5px;
+  gap: 6px;
+  font-size: clamp(13px, 1vw, 15px);
+}
+.split .watch {
+  display: flex;
+  width: 100%;
+  margin: 0 0 8px;
+}
+.invitation {
+  position: relative;
+  margin-block: 8px;
+  padding: 10px 12px;
+  background: #ffcb701c;
+  border-radius: 18px;
+  color: #ffebc8;
+}
+.invitation p {
+  margin: 0 30px 0 0;
+}
+.close-invite {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+@media (max-width: 768px) {
+  .hero-actions {
+    margin-top: 10px;
+  }
+  .hero-actions :is(.pill, .watch) {
+    font-size: clamp(11px, 3.2vw, 15px);
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  .split .watch {
+    font-size: 14px;
+  }
+  .invitation {
+    padding: 6px 10px;
+    font-size: clamp(12px, 3.3vw, 15px);
+    line-height: 1.25;
+    min-height: 44px;
+  }
+  .thanks .paper-content:has(.invitation) {
+    min-height: 34dvh;
+  }
+  .final-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .final-actions :is(.pill, .watch) {
+    flex: 1;
+    margin: 0;
+    padding-inline: 2px;
+    font-size: clamp(11px, 3.05vw, 15px);
+    gap: 4px;
+  }
+}
+@media (min-width: 769px) {
+  .final-actions .watch {
+    width: 100%;
+  }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  .split .copy {
+    font-size: 14px;
+  }
+  .split .copy p {
+    margin-block: 3px;
+  }
 }

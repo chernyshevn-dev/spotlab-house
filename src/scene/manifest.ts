@@ -27,3 +27,8 @@ export const panes = windows.map((w) => {
   };
 });
 export type Pane = (typeof panes)[number];
+
+export const charityRooms = panes.filter((pane) => pane.funds.length > 0);
+export function litCount(visited: ReadonlySet<string>) {
+  return charityRooms.filter(({ id }) => visited.has(id)).length;
+}

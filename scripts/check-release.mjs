@@ -39,6 +39,7 @@ for (const file of readdirSync("out", {
   const path = file.parentPath + "/" + file.name;
   const matches = readFileSync(path, "utf8")
     .replaceAll(site.final.hint, "")
+    .replaceAll(site.final.invitation, "")
     .replaceAll(`${site.title} — ${site.brand}`, "")
     .match(/—|lorem|TODO|заглуш|\[сумма\]|Партнёр \d+|console\.log/gi);
   const invalid = (matches ?? []).filter(

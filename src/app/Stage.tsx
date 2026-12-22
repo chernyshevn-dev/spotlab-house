@@ -20,7 +20,15 @@ import team from "../../content/team.json";
 import windowsData from "../../content/windows.json";
 import partnersData from "../../content/partners.json";
 import treeData from "../../content/tree.json";
-import { asset, image, panes, box, type Pane } from "../scene/manifest";
+import {
+  asset,
+  box,
+  charityRooms,
+  image,
+  litCount,
+  panes,
+  type Pane,
+} from "../scene/manifest";
 import {
   mid,
   wide,
@@ -153,7 +161,7 @@ const facadeStyle = {
 } as CSSProperties;
 const { tree } = windowsData;
 const teamRoom = panes.find((p) => p.id === "team")!;
-const rooms = [...panes.filter((p) => p !== teamRoom), teamRoom];
+const rooms = [...charityRooms, teamRoom];
 const mobileFocus: Record<string, number> = {
   elderly: 7,
   kids: 84,
@@ -161,7 +169,6 @@ const mobileFocus: Record<string, number> = {
   animals: 0,
   team: 0,
 };
-const stops = [...rooms, tree];
 const { partners } = partnersData;
 const ornaments = treeData.ornaments.map(({ x, y, d }, i) => {
   const [dx, dy] = treeData.centerOffsetsPx[i];
@@ -237,10 +244,11 @@ function ScrollText({ children }: { children: ReactNode }) {
   );
 }
 
-function Room({ pane }: { pane: Pane }) {
+function Room({ pane, children }: { pane: Pane; children?: ReactNode }) {
   return (
     <>
       <h2>{pane.detail.slogan}</h2>
+      {children}
       {pane.funds.map((fund) => (
         <article key={fund.id}>
           <h3>
@@ -328,9 +336,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [next, setNext] = useState<Shot | null>(null);
   const [busy, setBusy] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const watch = useRef<HTMLButtonElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  function openVideo() {
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const [invited, setInvited] = useState(true);
+  function openVideo(event: React.MouseEvent<HTMLButtonElement>) {
+    trigger.current = event.currentTarget;
     setMenu(false);
     touch.current = null;
     if (!locked.current) dolly.stop();
@@ -341,6 +350,8 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const [dolly] = useState(() => new Dolly());
   const [visited, setVisited] = useState(() => new Set<string>());
+  const count = litCount(visited);
+  const complete = count === charityRooms.length;
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -358,8 +369,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
 
   async function go(to: Shot, focusRail = false) {
     if (locked.current) return;
-    const finale =
-      visited.size === stops.length && !finished && source(shot) !== source(to);
+    const finale = complete && !finished && to.kind === "mid";
     const steps: Shot[] = finale ? [mid, { kind: "night" }] : route(shot, to);
     setPreview(to.kind === "room" ? to.pane.id : null);
     setMenu(false);
@@ -409,7 +419,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
           to.kind === "room" ? to.pane.id : tree.id,
         );
         setVisited(updated);
-        if (updated.size === stops.length) warm(assets.final.image);
+        if (litCount(updated) === charityRooms.length) warm(assets.final.image);
       }
       setActive(null);
     } catch {
@@ -493,7 +503,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
       onClick: () => setActive(index),
     };
   }
-  function control(item: (typeof stops)[number], grid = false) {
+  function control(item: Pane | typeof tree, grid = false) {
     const pane = panes.find((p) => p.id === item.id);
     const load = () => {
       setPreview(item.id);
@@ -513,13 +523,24 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         onClick={() => go(pane ? { kind: "room", pane } : { kind: "tree" })}
       >
         <span>{item.label}</span>
-        {grid && (
+        {grid && pane && (
           <small>
-            {pane
-              ? pane.funds.map((f) => f.name).join(" · ") || "Наша команда"
-              : "Партнёры года"}
+            {pane.funds.map((f) => f.name).join(" · ") || "Наша команда"}
           </small>
         )}
+      </button>
+    );
+  }
+
+  function watchButton(label = video.button) {
+    return (
+      <button className="watch" aria-haspopup="dialog" onClick={openVideo}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22">
+          <circle cx="11" cy="11" r="11" fill="#E8C170" />
+          <path d="M9 6.5v9l7-4.5z" fill="#641624" />
+        </svg>
+        <span>{label}</span>
+        <span className="compact">Ролик</span>
       </button>
     );
   }
@@ -527,17 +548,35 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
   const finalPanel = (
     <Panel spruce="night" className="overlay thanks">
       <h1>{site.final.title}</h1>
-      <p>{site.final.text}</p>
-      <p>{site.final.closing}</p>
-      <button className="pill" onClick={() => go(mid)}>
-        {site.ui.return}
-        <Arrow direction="right" />
-      </button>
+      {invited ? (
+        <div className="invitation">
+          <button
+            className="close-invite"
+            aria-label="Закрыть приглашение"
+            onClick={() => setInvited(false)}
+          >
+            ×
+          </button>
+          <p>{site.final.invitation}</p>
+        </div>
+      ) : (
+        <>
+          <p>{site.final.text}</p>
+          <p>{site.final.closing}</p>
+        </>
+      )}
+      <div className="final-actions">
+        {invited && watchButton()}
+        <button className="pill" onClick={() => go(mid)}>
+          {site.ui.return}
+          <Arrow direction="right" />
+        </button>
+      </div>
     </Panel>
   );
 
   function lighting(interactive: boolean, wideView: boolean) {
-    const allLit = !wideView && visited.size === stops.length;
+    const allLit = !wideView && complete;
     return (
       <div className="lighting" aria-hidden={!interactive}>
         {panes.map((pane) => {
@@ -593,36 +632,16 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
         ) : (
           <strong className="brand">{site.brand}</strong>
         )}
-        <button
-          className="watch"
-          ref={watch}
-          aria-haspopup="dialog"
-          onClick={openVideo}
-        >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="currentColor"
-          >
-            <path d="M4 2v12l10-6z" />
-          </svg>
-          {video.button}
-        </button>
+        {watchButton()}
         {playing && (
           <Video
             onClose={() => {
               setPlaying(false);
-              (watch.current?.offsetWidth
-                ? watch.current
-                : menuButton.current
-              )?.focus();
+              trigger.current?.focus({ preventScroll: true });
             }}
           />
         )}
         <button
-          ref={menuButton}
           className="menu"
           aria-label={site.nav.menu}
           aria-expanded={menu}
@@ -656,9 +675,6 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
               {label}
             </button>
           ))}
-          <button className="watch" aria-haspopup="dialog" onClick={openVideo}>
-            {video.button}
-          </button>
         </Panel>
       </header>
       <svg
@@ -775,10 +791,13 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     <div className="eyebrow">{site.hero.eyebrow}</div>
                     <h1>{site.hero.h1}</h1>
                     <p>{site.hero.lead[0]}</p>
-                    <button className="pill" onClick={() => go(mid)}>
-                      {site.hero.button}
-                      <Arrow direction="right" />
-                    </button>
+                    <div className="hero-actions">
+                      <button className="pill" onClick={() => go(mid)}>
+                        {site.hero.button}
+                        <Arrow direction="right" />
+                      </button>
+                      {watchButton()}
+                    </div>
                     <small>
                       <span className="wheel">{site.hero.gesture}</span>
                       <span className="swipe">{site.hero.swipe}</span>
@@ -790,11 +809,11 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                     <SheetSpruce variant="day" />
                     <div className="picker">
                       <div className="grid">
-                        {stops.map((item) => control(item, true))}
+                        {rooms.map((item) => control(item, true))}
                       </div>
                     </div>
                     <div className="progress" role="status">
-                      Зажжено {visited.size} из {stops.length}
+                      Зажжено {count} из {charityRooms.length}
                     </div>
                     <button className="secondary back" onClick={() => back()}>
                       <Arrow direction="left" />
@@ -806,7 +825,10 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                   <Panel as="aside" className="panel">
                     <ScrollText>
                       {frame.kind === "room" ? (
-                        <Room pane={frame.pane} />
+                        <Room pane={frame.pane}>
+                          {frame.pane === teamRoom &&
+                            watchButton("Смотреть новогодний ролик")}
+                        </Room>
                       ) : (
                         <>
                           <div className="eyebrow">{site.nav.tree}</div>
@@ -833,7 +855,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                         {site.ui.back}
                       </button>
                       {frame.kind === "room" &&
-                        (finished || visited.size < stops.length) &&
+                        (finished || !complete || frame.pane === teamRoom) &&
                         !(frame.pane === teamRoom && visited.has(tree.id)) && (
                           <button
                             className="pill"
