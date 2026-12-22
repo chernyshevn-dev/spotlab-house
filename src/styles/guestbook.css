@@ -92,10 +92,17 @@
 }
 .book-search input::placeholder { color: #765b43; }
 .book-search button { font-size: 1.5em; width: 1.6em; }
-.book-letters {
-  display: grid;
-  grid-template-columns: repeat(13, 1fr);
-  font: 1.05cqw Lora, serif;
+.book-letters { font: 1.05cqw Lora, serif; }
+@media (width >= 768px) {
+  .book-letter-group {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+  }
+  .book-letter-group + .book-letter-group {
+    margin-top: .7cqw;
+    border-top: 1px solid rgba(138, 102, 54, .22);
+    padding-top: .7cqw;
+  }
 }
 .book-letters button { height: 2.3cqw; }
 .book-letters button:is(:hover,[aria-pressed=true]) {
@@ -158,6 +165,19 @@
     scrollbar-color: #966a3744 transparent;
     font-size: 3.7cqw;
     height: 12cqw;
+  }
+  .book-letter-group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 8cqw;
+  }
+  .book-letter-group + .book-letter-group::before {
+    content: "";
+    width: 1px;
+    height: 55%;
+    margin: 0 8px;
+    background: rgba(138, 102, 54, .35);
   }
   .book-letters button { height: 8cqw; min-width: 8cqw; }
   .book-results {

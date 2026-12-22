@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { partners } from "../../content/partners.json";
-import { paginate, tabs } from "./guestbook";
+import { groupAlphabet, paginate, tabs } from "./guestbook";
 
 it("contains 225 distinct partner names", () => {
   expect(partners).toHaveLength(225);
@@ -29,4 +29,16 @@ it("matches substrings ignoring case and rebuilds the alphabet", () => {
   expect([...alphabet]).toEqual([["В", 0]]);
   expect(paginate("agency", "КуСнО —", true).pages).toEqual([]);
   expect(paginate("all", "xyz987654", false).alphabet.size).toBe(0);
+});
+
+it("groups initials by script, preserving page links and skipping empty ranges", () => {
+  expect(groupAlphabet(new Map([["É", 3], ["Ё", 1], ["9", 0], ["Ö", 4], ["Я", 2]]))).toEqual([
+    { label: "0–9", letters: [["9", 0]] },
+    { label: "А–Я", letters: [["Ё", 1], ["Я", 2]] },
+    { label: "A–Z", letters: [["É", 3], ["Ö", 4]] },
+  ]);
+  expect(groupAlphabet(paginate("brand", "вкусно —", false).alphabet)).toEqual([
+    { label: "А–Я", letters: [["В", 0]] },
+  ]);
+  expect(groupAlphabet(new Map())).toEqual([]);
 });

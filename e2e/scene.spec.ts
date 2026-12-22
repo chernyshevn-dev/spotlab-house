@@ -620,6 +620,17 @@ test("guestbook fits the paper on every spread", async ({ page, viewport }) => {
     }
   }
   async function traverse() {
+    if (!mobile) {
+      const index = book.locator(".book-letters");
+      expect(await index.evaluate(el =>
+        el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth
+      )).toBe(true);
+      const letters = (await index.boundingBox())!;
+      const footer = (await book.locator("footer").boundingBox())!;
+      const paper = (await book.locator(".book-page").first().boundingBox())!;
+      expect(letters.y + letters.height).toBeLessThan(footer.y);
+      expect(footer.y + footer.height).toBeLessThanOrEqual(paper.y + paper.height);
+    }
     await expect(pager).toHaveText(/^Стр\. 1 из /);
     const total = Number((await pager.innerText()).split(" ").at(-1));
     expect(total).toBeGreaterThan(0);

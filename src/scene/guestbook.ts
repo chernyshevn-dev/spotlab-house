@@ -15,6 +15,20 @@ const entries = partners.map(({ name, category }) => ({
 type Group = { letter: string; names: string[] };
 type Column = Group[];
 
+const ranges = [
+  ["0–9", /^[0-9]/],
+  ["А–Я", /^\p{Script=Cyrillic}/u],
+  ["A–Z", /^\p{Script=Latin}/u],
+] as const;
+
+export function groupAlphabet(alphabet: ReadonlyMap<string, number>) {
+  const items = [...alphabet];
+  return ranges.map(([label, pattern]) => ({
+    label,
+    letters: items.filter(([letter]) => pattern.test(letter)),
+  })).filter(group => group.letters.length > 0);
+}
+
 export function paginate(category: Category, query: string, mobile: boolean) {
   const term = query.trim().toLowerCase();
   const pages: Column[][] = [];

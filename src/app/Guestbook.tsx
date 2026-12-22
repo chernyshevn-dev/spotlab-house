@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { partners } from "../../content/partners.json";
 import { asset, guestbook } from "../scene/manifest";
-import { paginate, tabs, type Category } from "../scene/guestbook";
+import { groupAlphabet, paginate, tabs, type Category } from "../scene/guestbook";
 import { Arrow } from "./Arrow";
 import "../styles/guestbook.css";
 
@@ -71,8 +71,12 @@ export function Guestbook({ back }: { back: () => void }) {
       {query && <button aria-label="Очистить поиск" onClick={() => search("")}>×</button>}
     </div>
     <div ref={letters} className="book-letters">
-      {[...alphabet].map(([letter, page]) => <button key={letter}
-        aria-pressed={(selected || first) === letter} onClick={() => turn(page, letter)}>{letter}</button>)}
+      {groupAlphabet(alphabet).map(({ label, letters }) =>
+        <div className="book-letter-group" role="group" aria-label={label} key={label}>
+          {letters.map(([letter, page]) => <button key={letter}
+            aria-pressed={(selected || first) === letter} onClick={() => turn(page, letter)}>{letter}</button>)}
+        </div>
+      )}
     </div>
   </>;
   const results = <>
