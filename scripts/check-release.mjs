@@ -1,3 +1,4 @@
+import config from "../next.config.mjs";
 import site from "../content/site.json" with { type: "json" };
 import { readFileSync, readdirSync } from "node:fs";
 
@@ -44,4 +45,18 @@ for (const file of readdirSync("out", {
     .replaceAll(`${site.title} — ${site.brand}`, "")
     .match(/—|lorem|TODO|заглуш|\[сумма\]|Партнёр \d+|console\.log/gi);
   if (matches) fail(path + ": " + [...new Set(matches)].join(", "));
+}
+
+const html = readFileSync("out/index.html", "utf8");
+if (/noindex/i.test(html)) fail("Homepage blocks indexing");
+if (!html.includes("115397810")) fail("Missing Metrika counter");
+const prefixes = ["/_next/", "/assets/"].map((path) => config.basePath + path);
+const urls = Array.from(html.matchAll(/<(?:script|img|link)\b[^>]*? (?:src|href)="(\/[^"]+)"/g), (match) => match[1]);
+for (const prefix of prefixes) {
+  if (!urls.some((url) => url.startsWith(prefix)))
+    fail("Missing asset prefix " + prefix);
+}
+for (const url of urls) {
+  if (!prefixes.some((prefix) => url.startsWith(prefix)))
+    fail("Unexpected asset path " + url);
 }

@@ -10,6 +10,8 @@
     "build": "next build --webpack",
     "postbuild": "node scripts/clean-export.mjs",
     "build:release": "npm run build && node scripts/check-release.mjs",
+    "build:prod": "DEPLOY_TARGET=amvera next build --webpack",
+    "postbuild:prod": "node scripts/clean-export.mjs && DEPLOY_TARGET=amvera node scripts/check-release.mjs",
     "lint": "eslint src e2e scripts playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run src",

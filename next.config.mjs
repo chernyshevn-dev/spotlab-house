@@ -1,4 +1,4 @@
-const basePath = "/spotlab-house";
+const basePath = process.env.DEPLOY_TARGET === "amvera" ? "" : "/spotlab-house";
 export default {
   output: "export",
   basePath,

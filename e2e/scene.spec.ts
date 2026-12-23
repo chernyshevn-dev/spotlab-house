@@ -7,6 +7,9 @@ import assets from "../content/assets.json" with { type: "json" };
 import site from "../content/site.json" with { type: "json" };
 
 async function openScene(page: Page) {
+  await page.route("https://mc.yandex.ru/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
   const suffix = page.viewportSize()!.width < 768 ? "-mobile" : "";
   const ready = page.waitForResponse(`**/guestbook-bg-v1${suffix}.webp`);
   await page.goto("./");
@@ -42,7 +45,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     "og:locale": "ru_RU",
     "og:type": "website",
     "og:image":
-      "https://chernyshevn-dev.github.io/spotlab-house/" + assets.facade.wide,
+      "https://spotlabdobriedela.ru/" + assets.facade.wide,
   })) {
     await expect(page.locator(`meta[property="${property}"]`)).toHaveAttribute(
       "content",
