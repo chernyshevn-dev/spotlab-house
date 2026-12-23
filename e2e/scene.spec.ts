@@ -38,7 +38,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
   await expect(page).toHaveTitle(title);
   for (const [property, value] of Object.entries({
     "og:title": title,
-    "og:description": site.hero.lead[0],
+    "og:description": site.description,
     "og:locale": "ru_RU",
     "og:type": "website",
     "og:image":

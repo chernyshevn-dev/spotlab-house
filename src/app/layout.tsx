@@ -10,7 +10,7 @@ import assets from "../../content/assets.json";
 
 const index = process.env.NEXT_PUBLIC_INDEXABLE === "1";
 const title = `${site.title} — ${site.brand}`;
-const description = site.hero.lead[0];
+const description = site.description;
 export const metadata = {
   metadataBase: new URL("https://chernyshevn-dev.github.io/spotlab-house/"),
   title,
