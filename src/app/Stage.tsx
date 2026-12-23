@@ -144,7 +144,7 @@ const mobileFocus: Record<string, number> = {
   kids: 84,
   special: 88,
   animals: 0,
-  team: 0,
+  team: 5,
 };
 
 function warm(path: string) {
@@ -696,7 +696,7 @@ export default function Stage({ hasLogo }: { hasLogo: boolean }) {
                             "--mobile-x": mobileFocus[frame.pane.id] + "%",
                           } as CSSProperties),
                           backgroundPosition: split
-                            ? "left var(--team-y, center)"
+                            ? "left var(--team-y, 35%)"
                             : frame.pane.detail.focusX + "% var(--room-y,50%)",
                         }
                       : style

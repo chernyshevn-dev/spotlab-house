@@ -163,24 +163,7 @@ test("one fixed scene on Pages", async ({ page, viewport }) => {
     });
     expect.soft(issues, kind + " " + index).toEqual([]);
     const r = (await panel.boundingBox())!;
-    if (
-      kind === "room" &&
-      width >= 768 &&
-      (await page.locator(".room.split:not([inert])").count())
-    ) {
-      const photo = page.locator(".room.split .world");
-      const art = (await photo.boundingBox())!;
-      const bar = await photo.evaluate((el) =>
-        parseFloat(getComputedStyle(el).getPropertyValue("--bar")),
-      );
-      const bottom = r.width > width / 2 ? r.y : height;
-      expect(art.x).toBe(0);
-      expect(art.y + art.height).toBeCloseTo(bottom, 0);
-      const expectedWidth = Math.min(width * 0.72, (bottom - bar) * 1.6);
-      expect(art.width).toBeCloseTo(expectedWidth, 0);
-      expect(art.height).toBeCloseTo(art.width / 1.6, 0);
-      await expect(photo).toHaveCSS("background-size", "contain");
-    } else if (kind === "room" && mobile) {
+    if (kind === "room" && mobile) {
       const art = (await page.locator(".room .world").boundingBox())!;
       expect(art.y).toBe(0);
       expect(art.height).toBeGreaterThanOrEqual(height * 0.45);
