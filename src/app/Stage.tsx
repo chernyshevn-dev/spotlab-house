@@ -229,8 +229,8 @@ function Room({ pane, children }: { pane: Pane; children?: ReactNode }) {
             className="group-photo"
             src={asset(team.group.photo)}
             alt={team.group.alt}
-            width={1440}
-            height={900}
+            width={1600}
+            height={1067}
             loading="eager"
           />
         </>

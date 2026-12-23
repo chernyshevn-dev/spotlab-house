@@ -634,7 +634,7 @@ article p {
   max-width: calc(2.4 * var(--photo-height));
   margin-inline: auto;
   object-fit: cover;
-  object-position: 50% 15%;
+  object-position: 50% 46%;
   border-radius: 12px;
   margin-top: 12px;
 }
