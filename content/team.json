@@ -1,0 +1,29 @@
+{
+  "_note": "Порядок и имена меняются здесь.",
+  "group": {
+    "photo": "assets/team/komanda.webp",
+    "alt": "Команда SPOT LAB"
+  },
+  "people": [
+    {
+      "name": "Максим Лутчак",
+      "photo": "assets/team/maks.webp"
+    },
+    {
+      "name": "Саша Бударин",
+      "photo": "assets/team/budarin.webp"
+    },
+    {
+      "name": "Пал Сергеич",
+      "photo": "assets/team/pasha.webp"
+    },
+    {
+      "name": "Татьяна Жемчужникова",
+      "photo": "assets/team/tanya.webp"
+    },
+    {
+      "name": "Любовь Генриховна",
+      "photo": "assets/team/lyubov-genrikhovna.webp"
+    }
+  ]
+}

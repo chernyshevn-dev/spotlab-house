@@ -1,0 +1,83 @@
+{
+  "_note": "Все пути к картинкам здесь. Новый арт студии подменяется заменой файла или пути, код не трогаем.",
+  "panelGarland": "",
+  "panelGarlandMobile": "",
+  "panelCorner": "",
+  "paperDecor": "assets/r20/plate-decor-r20.webp",
+  "paperDecorMobile": "assets/r20/plate-decor-r20.webp",
+  "sheetSpruce": {
+    "day": "assets/r17/spruce-strip-390-r17.webp",
+    "day2x": "assets/r17/spruce-strip-780-r17.webp",
+    "night": "assets/r17/spruce-strip-night-390-r17.webp",
+    "night2x": "assets/r17/spruce-strip-night-780-r17.webp"
+  },
+  "portrait": {
+    "sky": "assets/r21/sky-dark.webp",
+    "nightSky": "assets/r21/sky-night.webp",
+    "street": "assets/r21/street.webp"
+  },
+  "facade": {
+    "wide": "assets/r25/wide-day-r25.webp",
+    "mid": "assets/r25/dark-r25.webp",
+    "width": 1440,
+    "height": 900,
+    "wideSize": {
+      "width": 2400,
+      "height": 1500
+    },
+    "midInWide": {
+      "x": 24,
+      "y": 20,
+      "w": 60,
+      "h": 60
+    },
+    "wideFocus": {
+      "objectPosition": "55% 50%",
+      "keepRightEdge": true,
+      "note": "ёлка у правого края, не обрезать"
+    }
+  },
+  "rooms": {
+    "elderly": "assets/rooms/elderly.webp",
+    "kids": "assets/rooms/kids.webp",
+    "special": "assets/rooms/special.webp",
+    "animals": "assets/rooms/animals.webp",
+    "team": "assets/r24/room-team-r24.webp"
+  },
+  "panels": {
+    "verticalAspect": "928 / 1348",
+    "wideAspect": "2 / 1"
+  },
+  "tree": {
+    "close": "assets/r19/tree-close-r19.webp",
+    "treeBox": { "x": 34.0, "y": 7.0, "w": 62.0, "h": 88.2 }
+  },
+  "final": {
+    "image": "assets/r25/night-r25.webp",
+    "nightGrade": false
+  },
+  "logos": {
+    "nv-fond": "assets/logos/nv-fond-trim.webp",
+    "pechatniki": "assets/logos/pechatniki-trim.webp"
+  },
+  "windowsClose": {
+    "elderly": "assets/v14/windows/elderly.webp",
+    "kids": "assets/v14/windows/kids.webp",
+    "special": "assets/v14/windows/special.webp",
+    "animals": "assets/v14/windows/animals.webp",
+    "team": "assets/v14/windows/team.webp",
+    "source": "студия v6-final сталинка"
+  },
+  "logo": "assets/ui/logo-light.webp",
+  "windowLight": {
+    "dark": "assets/r25/dark-r25.webp",
+    "lit": {
+      "elderly": "assets/r25/windows-light/lit-elderly.webp",
+      "kids": "assets/r25/windows-light/lit-kids.webp",
+      "special": "assets/r25/windows-light/lit-special.webp",
+      "animals": "assets/r25/windows-light/lit-animals.webp",
+      "team": "assets/r25/windows-light/lit-team.webp"
+    },
+    "allLit": "assets/v14/windows-light/all-lit-halo.webp"
+  }
+}
